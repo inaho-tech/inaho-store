@@ -18,6 +18,16 @@ import java.io.File
 
 const val CATALOG_URL = "https://raw.githubusercontent.com/inaho-tech/inaho-store/main/catalog.json"
 
+internal fun catalogRequest(manual: Boolean): Request {
+    val builder = Request.Builder().url(CATALOG_URL)
+    if (manual) {
+        // A unique cache key also bypasses shared caches that ignore request headers.
+        builder.url("$CATALOG_URL?refresh=${java.util.UUID.randomUUID()}")
+            .header("Cache-Control","no-cache, no-store")
+    }
+    return builder.build()
+}
+
 class Store : Application(), ImageLoaderFactory {
     val repo by lazy { Repository(this) }
     val installs by lazy { Installer(this) }
@@ -68,10 +78,10 @@ class Repository(private val ctx: Context) {
         }
     }
 
-    suspend fun refresh() = withContext(Dispatchers.IO) {
+    suspend fun refresh(manual: Boolean = false) = withContext(Dispatchers.IO) {
         mutex.withLock {
             try {
-                val response = client.newCall(Request.Builder().url(CATALOG_URL).build()).execute()
+                val response = client.newCall(catalogRequest(manual)).execute()
                 val raw = response.use {
                     check(it.isSuccessful)
                     it.body.string()

@@ -85,17 +85,28 @@ fun InstallMeter(app: Entry,transfer: Transfer?,side: Int) {
 }
 
 @Composable
-fun TransferAction(transfer: Transfer,modifier: Modifier) {
+fun TransferAction(transfer: Transfer,modifier: Modifier,iconOnly: Boolean) {
     val installer = (LocalContext.current.applicationContext as Store).installs
+    if (iconOnly && transfer.phase in listOf(Phase.DOWNLOADING,Phase.READY)) {
+        val cancel = transfer.phase == Phase.DOWNLOADING
+        OutlinedIconButton(onClick = {
+            if (cancel) installer.cancel() else installer.review.value = true
+        },modifier = modifier.size(48.dp)) {
+            Jelly(if (cancel) R.raw.j_stop else R.raw.j_check,
+                if (cancel) "キャンセル" else "確認する",22,tint = LocalContentColor.current)
+        }
+        return
+    }
     when (transfer.phase) {
         Phase.DOWNLOADING -> OutlinedButton(onClick = installer::cancel,modifier = modifier.heightIn(min = 48.dp),
             contentPadding = PaddingValues(horizontal = 10.dp)) {
             Jelly(R.raw.j_stop,size = 16,tint = LocalContentColor.current)
             Spacer(Modifier.width(4.dp))
-            Text("キャンセル",fontSize = 13.sp)
+            Text("キャンセル",fontSize = 13.sp,maxLines = 1)
         }
-        Phase.READY -> Button(onClick = { installer.review.value = true },modifier = modifier.heightIn(min = 48.dp)) {
-            Text("確認する")
+        Phase.READY -> Button(onClick = { installer.review.value = true },modifier = modifier.heightIn(min = 48.dp),
+            contentPadding = PaddingValues(horizontal = 15.dp)) {
+            Text("確認する",fontSize = 13.sp,maxLines = 1)
         }
         else -> Box(modifier.heightIn(min = 48.dp),contentAlignment = Alignment.Center) {
             Jelly(if (transfer.phase == Phase.SYSTEM) R.raw.j_clock else R.raw.j_loader,

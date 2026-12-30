@@ -45,7 +45,7 @@ class StoreModel(app: Application) : AndroidViewModel(app) {
         if (!busy.compareAndSet(false,true)) return
         viewModelScope.launch {
             try {
-                if (repo.refresh()) UpdateNotice.sync(store,automatic,periodic = false)
+                if (repo.refresh(manual = !automatic)) UpdateNotice.sync(store,automatic,periodic = false)
             } finally { busy.value = false }
         }
     }

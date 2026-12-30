@@ -32,6 +32,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import kotlinx.coroutines.delay
 
 @Composable
@@ -241,25 +242,42 @@ private fun AppRow(row: Listing,transfer: Transfer?,action: (Listing,Release?) -
         scaleX = scale; scaleY = scale
     }.clip(RoundedCornerShape(18.dp)).clickable(interactionSource = source,indication = ripple(),onClick = open)
         .padding(vertical = 6.dp)) {
-        val stack = maxWidth < 310.dp || LocalDensity.current.fontScale > 1.22f
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                InstallMeter(row.app,transfer,56)
-                Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Heading(row.app.name)
-                    if (transfer?.id == row.app.applicationId) TransferInfo(transfer)
-                    else {
-                        row.latest?.let { release ->
-                            Text("更新日  " + release.publishedAt.take(10).replace('-', '/'),
-                                color = colors.onSurfaceVariant,style = MaterialTheme.typography.labelSmall)
-                        }
-                        Text(version(row),color = if (row.update) colors.tertiary else colors.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall)
+        val density = LocalDensity.current
+        val tight = maxWidth < 340.dp || density.fontScale > 1.2f
+        val side = if (tight) 48 else 56
+        val gap = if (tight) 8.dp else 14.dp
+        val current = transfer?.takeIf { it.id == row.app.applicationId }
+        val label = when (current?.phase) {
+            Phase.DOWNLOADING -> "キャンセル"
+            Phase.READY -> "確認する"
+            else -> row.action
+        }
+        val textWidth = rememberTextMeasurer().measure(label,style = MaterialTheme.typography.labelLarge.copy(
+            fontSize = 13.sp,fontWeight = FontWeight.SemiBold),maxLines = 1).size.width
+        val extra = when (label) {
+            "更新" -> 53.dp
+            "キャンセル" -> 40.dp
+            else -> 30.dp
+        }
+        val budget = (maxWidth - side.dp - gap * 2 - 112.dp).coerceAtLeast(48.dp)
+        val iconOnly = maxOf(84.dp,with(density) { textWidth.toDp() } + extra + 2.dp) > budget
+        Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(gap)) {
+            InstallMeter(row.app,transfer,side)
+            Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(row.app.name,style = MaterialTheme.typography.titleMedium,fontWeight = FontWeight.Bold,
+                    maxLines = 2,overflow = TextOverflow.Ellipsis)
+                if (current != null) TransferInfo(current)
+                else {
+                    row.latest?.let { release ->
+                        Text("更新日  " + release.publishedAt.take(10).replace('-', '/'),
+                            color = colors.onSurfaceVariant,style = MaterialTheme.typography.labelSmall)
                     }
+                    Text(version(row),color = if (row.update) colors.tertiary else colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall)
                 }
-                if (!stack) PrimaryAction(row,transfer,action)
             }
-            if (stack) Box(Modifier.padding(start = 70.dp,top = 4.dp)) { PrimaryAction(row,transfer,action) }
+            PrimaryAction(row,transfer,action,Modifier.widthIn(max = budget),iconOnly)
         }
     }
 }
@@ -276,16 +294,33 @@ fun Heading(title: String) {
 }
 
 @Composable
-fun PrimaryAction(row: Listing, transfer: Transfer?, action: (Listing, Release?) -> Unit, modifier: Modifier = Modifier) {
+fun PrimaryAction(row: Listing, transfer: Transfer?, action: (Listing, Release?) -> Unit, modifier: Modifier = Modifier, iconOnly: Boolean = false) {
     val opening = row.installed != null && !row.update
     if (transfer != null && transfer.id == row.app.applicationId) {
-        TransferAction(transfer,modifier)
+        TransferAction(transfer,modifier,iconOnly)
         return
     }
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) .91f else 1f,spring(.52f,650f),label = "press")
     val colors = MaterialTheme.colorScheme
+    if (iconOnly) {
+        val icon = when {
+            opening -> R.raw.j_arrowright
+            row.update -> R.raw.j_retry
+            row.latest == null -> R.raw.j_clock
+            else -> R.raw.j_download
+        }
+        FilledIconButton(onClick = { action(row,if (opening) null else row.latest) },
+            modifier = modifier.size(48.dp).scale(scale),interactionSource = source,
+            enabled = opening || (row.latest != null && transfer == null),
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = if (opening) colors.surfaceContainerHigh else colors.primary,
+                contentColor = if (opening) colors.onSurface else colors.onPrimary)) {
+            Jelly(icon,row.action,23,tint = LocalContentColor.current)
+        }
+        return
+    }
     val background by animateColorAsState(if (opening) colors.surfaceContainerHigh else colors.primary,label = "button")
     val foreground = if (opening) colors.onSurface else colors.onPrimary
     Button(onClick = { action(row,if (opening) null else row.latest) },interactionSource = source,
@@ -297,7 +332,7 @@ fun PrimaryAction(row: Listing, transfer: Transfer?, action: (Listing, Release?)
         AnimatedContent(row.action,label = "action") { label ->
             Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (label == "更新") Jelly(R.raw.j_download,size = 17,active = true,tint = foreground)
-                Text(label,
+                Text(label,maxLines = 1,
                     fontSize = 13.sp,fontWeight = FontWeight.SemiBold)
             }
         }
