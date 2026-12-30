@@ -140,7 +140,7 @@ fun LazyListScope.settings(model: StoreModel, state: Snapshot, notifications: (B
     item {
         val on by model.notifications.collectAsStateWithLifecycle()
         SwitchRow(R.raw.j_bell,"更新を通知する",on,notifications)
-        Text("ネットワーク接続時に約 6 時間ごとに確認します。",Modifier.padding(12.dp),
+        Text("起動時と約 6 時間ごとに確認し、更新があれば通知します。",Modifier.padding(12.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,style = MaterialTheme.typography.bodySmall)
     }
     item {

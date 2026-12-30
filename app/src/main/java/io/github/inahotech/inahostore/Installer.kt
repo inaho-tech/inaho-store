@@ -33,6 +33,9 @@ data class Transfer(val target: InstallTarget, val phase: Phase, val bytes: Long
     }
 }
 
+internal fun InstallTarget.completedSelfUpdate(storeId: String, installed: String?): Boolean =
+    id == storeId && !installed.isNullOrBlank() && compareVersions(installed,version) >= 0
+
 class Installer(private val store: Store) {
     private val prefs get() = store.repo.prefs
     private val pm get() = store.packageManager
@@ -49,7 +52,11 @@ class Installer(private val store: Store) {
     init {
         val saved = prefs.getString("verified",null)
         val target = saved?.let { runCatching { Json.decodeFromString<InstallTarget>(it) }.getOrNull() }
-        if (target != null && file.isFile) {
+        // Package replacement can kill our process before InstallResult runs.
+        // Reconcile the old verified record before restoring any session or prompt.
+        if (target != null && completed(target)) {
+            clear()
+        } else if (target != null && file.isFile) {
             val session = prefs.getInt("session",-1)
             if (session >= 0 && pm.packageInstaller.getSessionInfo(session) != null) {
                 active.value = Transfer(target,Phase.SYSTEM)
@@ -57,7 +64,19 @@ class Installer(private val store: Store) {
                 prefs.edit().remove("session").remove("sessionName").apply()
                 ready(target)
             }
+        } else if (saved != null) {
+            clear()
         }
+    }
+
+    private fun completed(target: InstallTarget): Boolean {
+        if (target.id != store.packageName) return false
+        return target.completedSelfUpdate(store.packageName,pm.getPackageInfo(store.packageName,0).versionName)
+    }
+
+    fun reconcileSelfUpdate() {
+        val transfer = active.value ?: return
+        if (transfer.phase in listOf(Phase.READY,Phase.SYSTEM,Phase.INSTALLING) && completed(transfer.target)) clear()
     }
 
     fun cancel() {
@@ -70,6 +89,7 @@ class Installer(private val store: Store) {
     private fun clear() {
         prefs.edit().remove("verified").remove("session").remove("sessionName").apply()
         file.delete()
+        confirmation.value = null
         review.value = false
         active.value = null
         InstallNotice.dismiss(store)
@@ -80,6 +100,7 @@ class Installer(private val store: Store) {
     }
 
     private fun ready(target: InstallTarget) {
+        if (completed(target)) return clear()
         active.value = Transfer(target,Phase.READY)
         review.value = true
         if (!visible) InstallNotice.ready(store,target.name)
@@ -274,7 +295,30 @@ class Installer(private val store: Store) {
             else -> "インストール失敗（$status）" + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
         }
         if (!visible) InstallNotice.result(store,name,message.value.orEmpty())
-        scope.launch { store.repo.scan() }
+        scope.launch {
+            store.repo.scan()
+            UpdateNotice.sync(store,automatic = false)
+        }
+    }
+}
+
+class StoreReplaced : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        val store = context.applicationContext as Store
+        store.installs.reconcileSelfUpdate()
+        UpdateNotice.scheduleIfEnabled(store)
+        if (!store.repo.prefs.getBoolean("notify",false)) return
+        // The update summary may still list the store until the next network check.
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                store.repo.scan()
+                UpdateNotice.sync(store,automatic = false)
+            } finally {
+                pending.finish()
+            }
+        }
     }
 }
 

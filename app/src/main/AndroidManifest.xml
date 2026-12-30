@@ -24,6 +24,11 @@
         <service android:name=".InstallService" android:exported="false"
             android:foregroundServiceType="dataSync" android:stopWithTask="false"/>
         <receiver android:name=".CancelTransfer" android:exported="false"/>
+        <receiver android:name=".StoreReplaced" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
         <receiver android:name=".InstallResult" android:exported="false"/>
     </application>
 </manifest>

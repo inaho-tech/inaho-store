@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.*
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<StoreModel>()
+    private var enableOnReturn = false
     private val updates = MutableStateFlow(false)
 
     override fun onNewIntent(intent: Intent) {
@@ -32,9 +33,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         model.installs.visible = true
+        model.installs.reconcileSelfUpdate()
         model.scan()
-        if (model.notifications.value && !getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled())
-            model.notifyUpdates(false)
+        val allowed = getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()
+        if (enableOnReturn && allowed) model.notifyUpdates(true)
+        enableOnReturn = false
+        if (model.notifications.value && !allowed) model.notifyUpdates(false)
     }
 
     override fun onPause() {
@@ -120,6 +124,7 @@ class MainActivity : ComponentActivity() {
                 model.askedNotifications = true
                 notify.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else if (enabled && !getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()) {
+                enableOnReturn = true
                 launch(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))
             } else model.notifyUpdates(enabled)
         }
