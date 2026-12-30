@@ -405,9 +405,27 @@
       "iconUrl": null,
       "screenshots": [],
       "allowPrerelease": true,
-      "latestStableTag": null,
+      "latestStableTag": "v1.0.0",
       "latestPrereleaseTag": null,
-      "releases": []
+      "releases": [
+        {
+          "tag": "v1.0.0",
+          "versionName": "1.0.0",
+          "prerelease": false,
+          "publishedAt": "2026-12-30T07:50:18Z",
+          "notesMarkdown": "## 初回リリース\n\n- 6 アプリの管理とセルフアップデート\n- APK の SHA-256 照合と ABI 自動選択\n- バージョン履歴、ベータ版の選択、更新通知\n- Material 3 と Made of Jelly のアイコン\n\nAndroid 8.0 以降に対応。",
+          "apks": [
+            {
+              "name": "InahoStore-1.0.0.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/inaho-store/releases/download/v1.0.0/InahoStore-1.0.0.apk",
+              "sizeBytes": 9716334,
+              "sha256": "697ec4a666f01245b96bd2a824d07c55f17db42b6268fb18ea960619b6c780d9",
+              "assetId": 970251424
+            }
+          ]
+        }
+      ]
     }
   ]
 }
