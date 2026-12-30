@@ -405,9 +405,26 @@
       "iconUrl": null,
       "screenshots": [],
       "allowPrerelease": true,
-      "latestStableTag": "v1.0.0",
+      "latestStableTag": "v1.0.5",
       "latestPrereleaseTag": null,
       "releases": [
+        {
+          "tag": "v1.0.5",
+          "versionName": "1.0.5",
+          "prerelease": false,
+          "publishedAt": "2026-12-30T13:16:10Z",
+          "notesMarkdown": "## 主な変更\n- アプリ名や説明から検索できるようになりました。更新日とアプリ名で並び替え、詳細画面から GitHub リンクをコピーできます。\n- ダウンロードの進捗をアプリごとに表示します。検証後はストア内でインストールを確認でき、Android の確認をキャンセルしても再ダウンロードせずに再試行できます。\n- スクリーンショットを左右にスワイプして閲覧できます。\n- アイコン、初回案内、設定、ナビゲーションを刷新しました。検索や並び替えに Made of Jelly のアニメーションを採用し、起動画面を少し長く表示します。\n- オープンソースライセンスに CommonMark の著作権表示と利用条件を追加しました。\n\n## インストール\nAndroid 8.0 以降に対応しています。下の InahoStore-1.0.5.apk をインストールしてください。旧版からの更新はアンインストール不要です。\n\nSHA-256: 4928d9545e42cbe27bf0a8544a4b392416f9a8718f9ddd3344ef190078b68c04",
+          "apks": [
+            {
+              "name": "InahoStore-1.0.5.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/inaho-store/releases/download/v1.0.5/InahoStore-1.0.5.apk",
+              "sizeBytes": 10382994,
+              "sha256": "4928d9545e42cbe27bf0a8544a4b392416f9a8718f9ddd3344ef190078b68c04",
+              "assetId": 971799944
+            }
+          ]
+        },
         {
           "tag": "v1.0.0",
           "versionName": "1.0.0",
