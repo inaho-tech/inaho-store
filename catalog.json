@@ -405,9 +405,26 @@
       "iconUrl": null,
       "screenshots": [],
       "allowPrerelease": true,
-      "latestStableTag": "v1.0.6",
+      "latestStableTag": "v1.0.7",
       "latestPrereleaseTag": null,
       "releases": [
+        {
+          "tag": "v1.0.7",
+          "versionName": "1.0.7",
+          "prerelease": false,
+          "publishedAt": "2026-12-30T13:44:33Z",
+          "notesMarkdown": "## 修正と改善\n- 画面幅が狭い場合や文字を拡大した場合も、「インストール」「更新」「開く」などのボタンをアプリ名の右側に表示します。文字が収まらないときはアイコンに切り替わります。\n- 手動で再読み込みすると、配信キャッシュを避けて最新のカタログを取得します。リリース直後に更新が表示されない場合は、右上の再読み込みボタンを押してください。\n\n## インストール\nAndroid 8.0 以降に対応しています。下の InahoStore-1.0.7.apk をインストールしてください。旧版からの更新はアンインストール不要です。\n\nSHA-256: df5530e0f60fbffda4d8e3e72862e4bdb22306cb34a89106be6bfee36d68daf3",
+          "apks": [
+            {
+              "name": "InahoStore-1.0.7.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/inaho-store/releases/download/v1.0.7/InahoStore-1.0.7.apk",
+              "sizeBytes": 10400214,
+              "sha256": "df5530e0f60fbffda4d8e3e72862e4bdb22306cb34a89106be6bfee36d68daf3",
+              "assetId": 971936158
+            }
+          ]
+        },
         {
           "tag": "v1.0.6",
           "versionName": "1.0.6",
