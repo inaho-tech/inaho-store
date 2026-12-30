@@ -29,7 +29,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/Nicorier/releases/download/v0.9.27/Nicorier-v0.9.27-release.apk",
               "sizeBytes": 18363032,
-              "sha256": "d195c938b5b08d1331aa53a97548a7f4cd209b962478b09eb8b6b74df98ad1d7"
+              "sha256": "d195c938b5b08d1331aa53a97548a7f4cd209b962478b09eb8b6b74df98ad1d7",
+              "assetId": 968779155
             }
           ]
         },
@@ -45,7 +46,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/Nicorier/releases/download/v0.9.24/Nicorier-v0.9.24-release.apk",
               "sizeBytes": 18354784,
-              "sha256": "c890773ab191f63b1ac1d9d4da2e7497eb7e8bdce58fc236f800036e7d0612a8"
+              "sha256": "c890773ab191f63b1ac1d9d4da2e7497eb7e8bdce58fc236f800036e7d0612a8",
+              "assetId": 945520213
             }
           ]
         }
@@ -74,7 +76,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/TunerYou/releases/download/v0.2.4/TunerYou-0.2.4.apk",
               "sizeBytes": 20031810,
-              "sha256": "5afa0fbe6b7ab85bdcb32f530f95bfab546602debb597f0d8000dd90293663d4"
+              "sha256": "5afa0fbe6b7ab85bdcb32f530f95bfab546602debb597f0d8000dd90293663d4",
+              "assetId": 968691106
             }
           ]
         },
@@ -90,7 +93,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/TunerYou/releases/download/v0.2.3/TunerYou-0.2.3.apk",
               "sizeBytes": 20021758,
-              "sha256": "fed3a496bbe38409e768e3aae8aa69e74baf68582a99e120f6c1c35172e0d24a"
+              "sha256": "fed3a496bbe38409e768e3aae8aa69e74baf68582a99e120f6c1c35172e0d24a",
+              "assetId": 958620310
             }
           ]
         },
@@ -106,7 +110,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/TunerYou/releases/download/v0.2.2/TunerYou-0.2.2.apk",
               "sizeBytes": 20005374,
-              "sha256": "5df00a885188928d1b8e244cfa56d5b0d3bfa2248834edec9c7e56daeec3be5f"
+              "sha256": "5df00a885188928d1b8e244cfa56d5b0d3bfa2248834edec9c7e56daeec3be5f",
+              "assetId": 946798925
             }
           ]
         },
@@ -122,7 +127,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/TunerYou/releases/download/v0.2.1/TunerYou-0.2.1.apk",
               "sizeBytes": 20005374,
-              "sha256": "4f745c3d813db6cfe4668cc053926835ce78525ed28834893db3eea9a86999f9"
+              "sha256": "4f745c3d813db6cfe4668cc053926835ce78525ed28834893db3eea9a86999f9",
+              "assetId": 946631869
             }
           ]
         }
@@ -159,7 +165,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/PipiBox/releases/download/v0.3.40/PipiBox-0.3.40.apk",
               "sizeBytes": 12533663,
-              "sha256": "3aa1a95caad7e516cef22f39bb3f751fcc8bf5015b1c55107f9009777fe8434e"
+              "sha256": "3aa1a95caad7e516cef22f39bb3f751fcc8bf5015b1c55107f9009777fe8434e",
+              "assetId": 968769452
             }
           ]
         },
@@ -175,7 +182,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/PipiBox/releases/download/v0.3.39/PipiBox-0.3.39.apk",
               "sizeBytes": 12509031,
-              "sha256": "e4b01e5625cdea89dc44063b445fc3e96fd4d45d97679becb534c4d3afa5f69b"
+              "sha256": "e4b01e5625cdea89dc44063b445fc3e96fd4d45d97679becb534c4d3afa5f69b",
+              "assetId": 945331580
             }
           ]
         },
@@ -191,7 +199,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/PipiBox/releases/download/v0.3.38/PipiBox-0.3.38.apk",
               "sizeBytes": 12509031,
-              "sha256": "a64b936afefb4e2b8169ab439b0e9615ff80671f5755a9a106e959394e7b7460"
+              "sha256": "a64b936afefb4e2b8169ab439b0e9615ff80671f5755a9a106e959394e7b7460",
+              "assetId": 894789865
             }
           ]
         },
@@ -207,7 +216,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/PipiBox/releases/download/v0.3.37/PipiBox-0.3.37.apk",
               "sizeBytes": 12509031,
-              "sha256": "47e4ad2f51c060f6cd0199af6619a1f74833a6ce691b8d685c7b3de7c038fb63"
+              "sha256": "47e4ad2f51c060f6cd0199af6619a1f74833a6ce691b8d685c7b3de7c038fb63",
+              "assetId": 893815788
             }
           ]
         },
@@ -223,7 +233,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/PipiBox/releases/download/v0.3.36/PixBox-0.3.36.apk",
               "sizeBytes": 12509031,
-              "sha256": "40ab7280d18aec3bb117a68a2ca640ebcc7a2c6347236bfb0a765cd41b78ae5f"
+              "sha256": "40ab7280d18aec3bb117a68a2ca640ebcc7a2c6347236bfb0a765cd41b78ae5f",
+              "assetId": 893631034
             }
           ]
         }
@@ -257,7 +268,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/veiload/releases/download/v1.0.3/Veiload-1.0.3.apk",
               "sizeBytes": 168701100,
-              "sha256": "18fb51fd8a607be187c8cc4b841e9667358c4373bb7a4c055d5e8dcf70506dd5"
+              "sha256": "18fb51fd8a607be187c8cc4b841e9667358c4373bb7a4c055d5e8dcf70506dd5",
+              "assetId": 763626091
             }
           ]
         },
@@ -273,7 +285,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/veiload/releases/download/v1.0.2/Veiload-1.0.2.apk",
               "sizeBytes": 168674436,
-              "sha256": "3f6948bd837355ce1d591719a27dabf10a630cea4b1365d9abf8a1ae73b200b7"
+              "sha256": "3f6948bd837355ce1d591719a27dabf10a630cea4b1365d9abf8a1ae73b200b7",
+              "assetId": 763553495
             }
           ]
         },
@@ -289,7 +302,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/veiload/releases/download/v1.0.1/Veiload-1.0.1.apk",
               "sizeBytes": 168674540,
-              "sha256": "447d396a38e8e5ffc7736909b3088800c1ede73632bc043c55c423132a079c10"
+              "sha256": "447d396a38e8e5ffc7736909b3088800c1ede73632bc043c55c423132a079c10",
+              "assetId": 763526367
             }
           ]
         }
@@ -325,7 +339,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/kosen-plus/releases/download/v4.5.5/KosenPlus-4.5.5-34.apk",
               "sizeBytes": 66343176,
-              "sha256": "ce3f4a54f8ed26f661bcbabac209943ed76a6f4681af2fbf068acf1cc2e64c85"
+              "sha256": "ce3f4a54f8ed26f661bcbabac209943ed76a6f4681af2fbf068acf1cc2e64c85",
+              "assetId": 968784524
             }
           ]
         },
@@ -341,7 +356,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/kosen-plus/releases/download/v4.5.4/KosenPlus-4.5.4-33.apk",
               "sizeBytes": 25674881,
-              "sha256": "99fe97eae89941666c9d747ea6e967d696c8d77f154d73febd3b90f58c92c054"
+              "sha256": "99fe97eae89941666c9d747ea6e967d696c8d77f154d73febd3b90f58c92c054",
+              "assetId": 761563465
             }
           ]
         },
@@ -357,7 +373,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/kosen-plus/releases/download/v4.5.3/KosenPlus-4.5.3-32.apk",
               "sizeBytes": 34221073,
-              "sha256": "1119e20eb1bf58c5ba76a22187a70637357e309916dbdd32c21d4a062cf468c3"
+              "sha256": "1119e20eb1bf58c5ba76a22187a70637357e309916dbdd32c21d4a062cf468c3",
+              "assetId": 750667069
             }
           ]
         },
@@ -373,7 +390,8 @@
               "abi": "universal",
               "url": "https://github.com/inaho-tech/kosen-plus/releases/download/v4.5.2/KosenPlus-4.5.2-31.apk",
               "sizeBytes": 36191873,
-              "sha256": "17eab02addebb2c4b6b338dd9f1eaa708261bbf39d055e1c13f5be16da310a80"
+              "sha256": "17eab02addebb2c4b6b338dd9f1eaa708261bbf39d055e1c13f5be16da310a80",
+              "assetId": 750638740
             }
           ]
         }

@@ -6,7 +6,7 @@ import { generate, apkInfo } from '../scripts/catalog.mjs'
 const config = JSON.parse(readFileSync('apps.json'))
 const app = config.apps.find(a => a.name === 'PipiBox')
 const asset = name => ({
-  name, state: 'uploaded', size: 3, digest: 'sha256:' + 'a'.repeat(64),
+  name, id: 123, state: 'uploaded', size: 3, digest: 'sha256:' + 'a'.repeat(64),
   browser_download_url: 'https://github.com/' + app.repository + '/releases/download/v1/' + name
 })
 const release = (day, prerelease = false) => ({
@@ -31,6 +31,7 @@ test('publication order, channel limits, drafts and non-APK releases', async () 
   assert.equal(result.latestPrereleaseTag, 'v1.0.7')
   assert.equal(result.releases.length, 6)
   assert.equal(result.releases[0].versionName, '1.0.7')
+  assert.equal(result.releases[0].apks[0].assetId, 123)
   assert.equal(result.releases[0].notesMarkdown, '## テスト')
   assert.equal((await run(rows,{allowPrerelease:false})).latestPrereleaseTag, null)
 })

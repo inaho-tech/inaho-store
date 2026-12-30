@@ -2,7 +2,33 @@
 
 inaho-tech の Android アプリを GitHub Releases から配布する個人用ストア。
 端末は [静的カタログ](https://raw.githubusercontent.com/inaho-tech/inaho-store/main/catalog.json) を
-1 回の GET で取得する。画像と APK は必要なときに個別に取得する。GitHub トークンは端末に配布しない。
+公開時は 1 回の GET で取得する。画像と APK は必要なときに個別に取得する。APK に GitHub トークンは含めない。
+
+## Android 版
+
+Android 8.0 以降に対応。ホームのアプリ行をタップすると詳細、右のボタンでインストール・更新・起動を行える。
+初回は「この提供元のアプリを許可」の設定から戻ると取得を続行する。Android 12 以降では
+ストア経由で導入したアプリとストア自身の更新で確認の省略を要求する。実際の確認の要否は OS が決定する。
+設定で更新通知をオンにすると、ネットワーク接続時に約 6 時間ごとに確認する。ベータ版は各詳細画面で選択する。
+
+初回起動時のオフライン対策としてビルド時の catalog.json を同梱する。通信エラー時は最後に取得した一覧を優先する。
+ストアのリポジトリが非公開の場合でも、同梱一覧にある公開 APK は取得できる。
+非公開期間に最新の一覧やストアの APK が必要な場合のみ、設定の「非公開リポジトリに接続」から、
+対象を inaho-tech/inaho-store に限定した Contents 読み取り専用の fine-grained personal access token を登録できる。
+トークンは Android Keystore の鍵で暗号化する。公開 URL が 404 を返した場合に GitHub Contents API を使い、
+登録中はストア自身の APK を assetId で GitHub Releases API から取得する。公開後は設定から接続情報を削除できる。
+GitHub Actions の GITHUB_TOKEN と個人のトークンは別物で、どちらもソースや配布 APK に書き込まない。
+
+Android SDK 37 と JDK 17 以上を用意し、Windows では次のコマンドで検証する。
+
+```powershell
+.\gradlew.bat testDebugUnitTest lintDebug assembleRelease
+```
+
+署名はローカルの .local/inaho.jks（別名 inaho）と .local/signing.txt を使う。
+この 2 ファイルは非公開で保管し、同じ署名を継続使用する。未設定の場合、リリースビルドは未署名になる。
+更新時は versionCode と versionName を上げ、署名済み APK を InahoStore-<version>.apk として
+対応する v<version> タグの GitHub Release に添付する。
 
 ## 構成
 
@@ -20,30 +46,30 @@ test/catalog.test.mjs                  通信を伴わない自動テスト
 package.json / package-lock.json       Node.js 依存関係
 ```
 
-以下は Step 2～4 で追加する Android 側の構成予定。
+Android 側の構成
 
 ```text
-settings.gradle.kts / build.gradle.kts / gradle/
+settings.gradle.kts / gradle.properties / gradle/
 app/
   build.gradle.kts
   src/main/
     AndroidManifest.xml
     res/
     java/io/github/inahotech/inahostore/
-      data/          モデル、カタログ取得、ローカルキャッシュ、設定、PackageManager
-      domain/        更新判定、バージョン比較、ABI 選択
-      install/       APK 取得、検証、PackageInstaller、結果受信
-      ui/            ViewModel、ホーム、更新、詳細、設定
-        jelly/       Made of Jelly 共通アイコンと操作時の動き
-        theme/       Material 3、Dynamic Color、ダークテーマ
-      worker/        定期チェックと通知
+      Catalog.kt       モデル、バージョン比較、ABI 選択
+      Repository.kt    取得、キャッシュ、PackageManager
+      PrivateAccess.kt 非公開リポジトリの任意設定
+      Installer.kt     APK 取得、検証、PackageInstaller、結果受信
+      MainActivity.kt  権限、テーマ、画面遷移
+      StoreUi.kt       ホーム、更新、Made of Jelly 共通部品
+      Details.kt       詳細、設定、リリース履歴
+      Updates.kt       ViewModel、定期チェックと通知
   src/test/
-  src/androidTest/
 ```
 
 [Made of Jelly](https://github.com/minwookshin/madeofjelly) は Web 向けのため、
-公式 SVG とアニメーション定義を基に Compose 用の共通部品を作り、
-全画面のナビゲーション、主要操作、設定に使用する。素材の導入時に取得元のコミットと MIT ライセンスを同梱する。
+公式 SVG に Compose の動きを付け、ナビゲーション、主要操作、設定に使用する。
+取得元は f81314dfde07b65a9c0069825c710d0f55dbd690。MIT ライセンスは app/src/main/res/raw/madeofjelly_license.txt に同梱する。
 端末のアニメーション無効設定に対応し、静止時も状態がわかるようにする。
 
 ## カタログの更新

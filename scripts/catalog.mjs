@@ -48,7 +48,7 @@ export async function apkInfo(repo, asset, abi, download = fetch) {
     if (bytes !== sizeBytes) throw Error('Incomplete APK: ' + name)
     sha256 = hash.digest('hex')
   }
-  return { name, abi, url, sizeBytes, sha256 }
+  return { name, abi, url, sizeBytes, sha256, assetId: asset.id }
 }
 
 async function buildApp({ apkPatterns, abiPattern, ...app }, load) {
