@@ -1,0 +1,395 @@
+{
+  "schemaVersion": 1,
+  "apps": [
+    {
+      "repository": "inaho-tech/Nicorier",
+      "applicationId": "jp.nico.client",
+      "name": "Nicorier",
+      "summary": "ニコニコ動画の視聴、コメント、オフライン保存。",
+      "iconUrl": "https://raw.githubusercontent.com/inaho-tech/Nicorier/HEAD/assets/nicorier-icon.svg",
+      "screenshots": [
+        "https://raw.githubusercontent.com/inaho-tech/Nicorier/HEAD/screen-shot/Home.png",
+        "https://raw.githubusercontent.com/inaho-tech/Nicorier/HEAD/screen-shot/Search.png",
+        "https://raw.githubusercontent.com/inaho-tech/Nicorier/HEAD/screen-shot/Video.png",
+        "https://raw.githubusercontent.com/inaho-tech/Nicorier/HEAD/screen-shot/Library.png"
+      ],
+      "allowPrerelease": true,
+      "latestStableTag": "v0.9.27",
+      "latestPrereleaseTag": null,
+      "releases": [
+        {
+          "tag": "v0.9.27",
+          "versionName": "0.9.27",
+          "prerelease": false,
+          "publishedAt": "2026-12-30T02:02:05Z",
+          "notesMarkdown": "## 変更点\n\n- マイページの「アプリ情報」に Inaho Tech のロゴと GitHub・X へのリンクを追加しました。開発者情報はリポジトリの上に表示します。\n- 起動画面にアプリ名「Nicorier」と開発者名「Inaho Tech」を表示します。\n\n既存版からは、設定の「アプリ情報 → アップデートを確認」で更新できます。",
+          "apks": [
+            {
+              "name": "Nicorier-v0.9.27-release.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/Nicorier/releases/download/v0.9.27/Nicorier-v0.9.27-release.apk",
+              "sizeBytes": 18363032,
+              "sha256": "d195c938b5b08d1331aa53a97548a7f4cd209b962478b09eb8b6b74df98ad1d7"
+            }
+          ]
+        },
+        {
+          "tag": "v0.9.24",
+          "versionName": "0.9.24",
+          "prerelease": false,
+          "publishedAt": "2026-12-26T09:17:20Z",
+          "notesMarkdown": "## Nicorier 0.9.24\n\nAndroid 8.0 以降に対応する最初の公開リリースです。0.9.23 からのアプリ内アップデートを確認するため、同じ署名の APK を添付します。\n\n- ニコニコ動画の定番ランキングを5つの集計期間で表示\n- コメント増量倍率の指定、動画・サムネイル・コメントのオフライン保存\n- PiP、バックグラウンド再生、再生通知へのジャケット画像の提供\n\n既存の Nicorier 0.9.23 からは、アプリの「設定 → アプリ情報 → アップデートを確認」を選びます。",
+          "apks": [
+            {
+              "name": "Nicorier-v0.9.24-release.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/Nicorier/releases/download/v0.9.24/Nicorier-v0.9.24-release.apk",
+              "sizeBytes": 18354784,
+              "sha256": "c890773ab191f63b1ac1d9d4da2e7497eb7e8bdce58fc236f800036e7d0612a8"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "inaho-tech/TunerYou",
+      "applicationId": "app.hush.music",
+      "name": "TunerYou",
+      "summary": "曲の検索、同期歌詞、ライブラリ管理をまとめた音楽プレイヤー。",
+      "iconUrl": "https://raw.githubusercontent.com/inaho-tech/TunerYou/HEAD/assets/tuneryou-keyline.svg",
+      "screenshots": [],
+      "allowPrerelease": true,
+      "latestStableTag": "v0.2.4",
+      "latestPrereleaseTag": null,
+      "releases": [
+        {
+          "tag": "v0.2.4",
+          "versionName": "0.2.4",
+          "prerelease": false,
+          "publishedAt": "2026-12-30T01:40:49Z",
+          "notesMarkdown": "## 変更点\n- Bluetoothイヤホンやロック画面から、再生キューの次の曲・前の曲に移動できない問題を修正しました。\n- 設定に「開発者・リンク」を追加し、TunerYouのリポジトリとInaho TechのGitHub・Xを開けるようにしました。\n- 起動画面にアプリ名と開発者名を表示するようにしました。",
+          "apks": [
+            {
+              "name": "TunerYou-0.2.4.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/TunerYou/releases/download/v0.2.4/TunerYou-0.2.4.apk",
+              "sizeBytes": 20031810,
+              "sha256": "5afa0fbe6b7ab85bdcb32f530f95bfab546602debb597f0d8000dd90293663d4"
+            }
+          ]
+        },
+        {
+          "tag": "v0.2.3",
+          "versionName": "0.2.3",
+          "prerelease": false,
+          "publishedAt": "2026-12-28T13:22:37Z",
+          "notesMarkdown": "## 再生とアルバム表示の改善\n\n- 一時的な通信エラーなどで再生に失敗すると、1秒、2秒、4秒と間隔を空けて最大3回まで自動で再試行します。配信元からアクセス頻度の制限が通知された場合は再試行を停止します。\n- アーティストページでアルバム名を最大3行まで表示し、改行があるときも曲数や文字の下部が見切れないようにしました。\n\n設定の「アップデートを確認」から更新できます。\n\nSHA-256：fed3a496bbe38409e768e3aae8aa69e74baf68582a99e120f6c1c35172e0d24a",
+          "apks": [
+            {
+              "name": "TunerYou-0.2.3.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/TunerYou/releases/download/v0.2.3/TunerYou-0.2.3.apk",
+              "sizeBytes": 20021758,
+              "sha256": "fed3a496bbe38409e768e3aae8aa69e74baf68582a99e120f6c1c35172e0d24a"
+            }
+          ]
+        },
+        {
+          "tag": "v0.2.2",
+          "versionName": "0.2.2",
+          "prerelease": false,
+          "publishedAt": "2026-12-26T14:10:33Z",
+          "notesMarkdown": "## 再生エラーへの対応\n\n- 音声の取得時に HTTP 403 または 410 が返った場合、古い再生URLを破棄し、配信情報を取り直して一度だけ自動で再試行します。\n- 再生に失敗したときは、プレイヤーの再生ボタンから再試行できます。\n\n0.2.1からは「設定」→「アップデートを確認」で更新できます。\n\nSHA-256：5df00a885188928d1b8e244cfa56d5b0d3bfa2248834edec9c7e56daeec3be5f",
+          "apks": [
+            {
+              "name": "TunerYou-0.2.2.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/TunerYou/releases/download/v0.2.2/TunerYou-0.2.2.apk",
+              "sizeBytes": 20005374,
+              "sha256": "5df00a885188928d1b8e244cfa56d5b0d3bfa2248834edec9c7e56daeec3be5f"
+            }
+          ]
+        },
+        {
+          "tag": "v0.2.1",
+          "versionName": "0.2.1",
+          "prerelease": false,
+          "publishedAt": "2026-12-26T13:34:45Z",
+          "notesMarkdown": "設定画面を整理し、ステータスバーとナビゲーションバーを個別に非表示にできるようにしました。アプリのアイコンをKeyline Iconsに統一しました。\n\nAndroid 8.0以上に対応しています。0.2.0と同じ開発用署名を使用したReleaseビルドです。アプリ内の「設定」から「アップデートを確認」を選ぶと更新できます。\n\nSHA-256：4f745c3d813db6cfe4668cc053926835ce78525ed28834893db3eea9a86999f9",
+          "apks": [
+            {
+              "name": "TunerYou-0.2.1.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/TunerYou/releases/download/v0.2.1/TunerYou-0.2.1.apk",
+              "sizeBytes": 20005374,
+              "sha256": "4f745c3d813db6cfe4668cc053926835ce78525ed28834893db3eea9a86999f9"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "inaho-tech/PipiBox",
+      "applicationId": "jp.fanbox.client",
+      "name": "PipiBox",
+      "summary": "pixivFANBOX の投稿を閲覧、整理する非公式クライアント。",
+      "iconUrl": "https://raw.githubusercontent.com/inaho-tech/PipiBox/HEAD/assets/pipibox-icon.svg",
+      "screenshots": [
+        "https://raw.githubusercontent.com/inaho-tech/PipiBox/HEAD/screen-shot/home-tab.png",
+        "https://raw.githubusercontent.com/inaho-tech/PipiBox/HEAD/screen-shot/search-tab.png",
+        "https://raw.githubusercontent.com/inaho-tech/PipiBox/HEAD/screen-shot/creator-tab.png",
+        "https://raw.githubusercontent.com/inaho-tech/PipiBox/HEAD/screen-shot/creator-page.png",
+        "https://raw.githubusercontent.com/inaho-tech/PipiBox/HEAD/screen-shot/post.png",
+        "https://raw.githubusercontent.com/inaho-tech/PipiBox/HEAD/screen-shot/library-tab.png",
+        "https://raw.githubusercontent.com/inaho-tech/PipiBox/HEAD/screen-shot/mypage-tab.png"
+      ],
+      "allowPrerelease": true,
+      "latestStableTag": "v0.3.40",
+      "latestPrereleaseTag": null,
+      "releases": [
+        {
+          "tag": "v0.3.40",
+          "versionName": "0.3.40",
+          "prerelease": false,
+          "publishedAt": "2026-12-30T01:59:52Z",
+          "notesMarkdown": "起動画面にPipiBoxとInaho Techのロゴと名前を追加しました。約1.2秒かけて、次の画面へ滑らかに切り替わります。\n\nマイページの「PipiBoxについて」から、アプリのバージョン、リポジトリ、開発者のGitHubとXを確認できます。",
+          "apks": [
+            {
+              "name": "PipiBox-0.3.40.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/PipiBox/releases/download/v0.3.40/PipiBox-0.3.40.apk",
+              "sizeBytes": 12533663,
+              "sha256": "3aa1a95caad7e516cef22f39bb3f751fcc8bf5015b1c55107f9009777fe8434e"
+            }
+          ]
+        },
+        {
+          "tag": "v0.3.39",
+          "versionName": "0.3.39",
+          "prerelease": false,
+          "publishedAt": "2026-12-26T08:30:32Z",
+          "notesMarkdown": "ログイン状態の維持を改善しました。\n\n・投稿の閲覧やアプリ内ブラウザの利用中にログイン情報が更新されると、同じアカウントであることを確認して保存します。\n・アプリを開いている間は、ロック解除中に15分ごとにログイン状態を確認します。\n・複数の通信で更新が重なった場合や、一時的に通信が途切れた場合の処理を改善しました。\n\nFANBOX側でセッションが失効した場合は、再ログインが必要です。",
+          "apks": [
+            {
+              "name": "PipiBox-0.3.39.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/PipiBox/releases/download/v0.3.39/PipiBox-0.3.39.apk",
+              "sizeBytes": 12509031,
+              "sha256": "e4b01e5625cdea89dc44063b445fc3e96fd4d45d97679becb534c4d3afa5f69b"
+            }
+          ]
+        },
+        {
+          "tag": "v0.3.38",
+          "versionName": "0.3.38",
+          "prerelease": false,
+          "publishedAt": "2026-12-17T08:24:43Z",
+          "notesMarkdown": "ホームを「新着」と「支援中」の2タブに整理しました。ゲストはホームから公開投稿を探せます。\n\nクリエイター一覧はログイン中は「支援中」、ゲストは「最近閲覧」から開きます。\n\n設定画面の配布ページへのリンクを新しいリポジトリに合わせました。",
+          "apks": [
+            {
+              "name": "PipiBox-0.3.38.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/PipiBox/releases/download/v0.3.38/PipiBox-0.3.38.apk",
+              "sizeBytes": 12509031,
+              "sha256": "a64b936afefb4e2b8169ab439b0e9615ff80671f5755a9a106e959394e7b7460"
+            }
+          ]
+        },
+        {
+          "tag": "v0.3.37",
+          "versionName": "0.3.37",
+          "prerelease": false,
+          "publishedAt": "2026-12-17T03:39:00Z",
+          "notesMarkdown": "アプリ名をPipiBoxに変更しました。これまでの設定やライブラリを引き継いで更新できます。\n\nリポジトリ名の変更後も更新を確認できるようにしました。\n\n新規インストールには PipiBox-0.3.37.apk をお使いください。旧版の更新用に同じAPKを旧ファイル名でも添付しています。",
+          "apks": [
+            {
+              "name": "PipiBox-0.3.37.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/PipiBox/releases/download/v0.3.37/PipiBox-0.3.37.apk",
+              "sizeBytes": 12509031,
+              "sha256": "47e4ad2f51c060f6cd0199af6619a1f74833a6ce691b8d685c7b3de7c038fb63"
+            }
+          ]
+        },
+        {
+          "tag": "v0.3.36",
+          "versionName": "0.3.36",
+          "prerelease": false,
+          "publishedAt": "2026-12-17T02:42:42Z",
+          "notesMarkdown": "マイページの「設定」を独立した項目にしました。ライブラリより上に表示され、更新があるときはバージョンも確認できます。\n\n起動時に新版が見つかると、変更内容とダウンロード容量を表示します。「更新する」を選ぶと、署名の確認後にAndroidのインストール画面が開きます。「あとで」を選んだ場合は「マイページ → 設定 → アップデート」から更新できます。",
+          "apks": [
+            {
+              "name": "PixBox-0.3.36.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/PipiBox/releases/download/v0.3.36/PixBox-0.3.36.apk",
+              "sizeBytes": 12509031,
+              "sha256": "40ab7280d18aec3bb117a68a2ca640ebcc7a2c6347236bfb0a765cd41b78ae5f"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "inaho-tech/veiload",
+      "applicationId": "dev.noirload.app",
+      "name": "Veiload",
+      "summary": "端末上でメディアを解析する動画ダウンローダー。",
+      "iconUrl": "https://raw.githubusercontent.com/inaho-tech/veiload/HEAD/assets/veiload-icon.svg",
+      "screenshots": [
+        "https://raw.githubusercontent.com/inaho-tech/veiload/HEAD/screen-shot/download-from-url.png",
+        "https://raw.githubusercontent.com/inaho-tech/veiload/HEAD/screen-shot/browser.png",
+        "https://raw.githubusercontent.com/inaho-tech/veiload/HEAD/screen-shot/library.png",
+        "https://raw.githubusercontent.com/inaho-tech/veiload/HEAD/screen-shot/settings.png"
+      ],
+      "allowPrerelease": true,
+      "latestStableTag": "v1.0.3",
+      "latestPrereleaseTag": null,
+      "releases": [
+        {
+          "tag": "v1.0.3",
+          "versionName": "1.0.3",
+          "prerelease": false,
+          "publishedAt": "2026-11-18T13:54:43Z",
+          "notesMarkdown": "## Veiload 1.0.3\n\nLicense-compliance update and update-flow test release.\n\n### Changes\n- License Veiload under GPL-3.0-only for compatibility with the bundled GPL-3.0 youtubedl-android runtime\n- Include required GPL, Apache, Python, Unlicense, and MIT notices in the repository and APK\n- Preserve dependency license resources during APK packaging\n- Add Veiload's license to App information\n\nNo downloader behavior has changed.",
+          "apks": [
+            {
+              "name": "Veiload-1.0.3.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/veiload/releases/download/v1.0.3/Veiload-1.0.3.apk",
+              "sizeBytes": 168701100,
+              "sha256": "18fb51fd8a607be187c8cc4b841e9667358c4373bb7a4c055d5e8dcf70506dd5"
+            }
+          ]
+        },
+        {
+          "tag": "v1.0.2",
+          "versionName": "1.0.2",
+          "prerelease": false,
+          "publishedAt": "2026-11-18T13:41:22Z",
+          "notesMarkdown": "## Veiload 1.0.2\n\nUpdate-flow test release.\n\nThis release only increments the app version from 1.0.1 to 1.0.2. There are no functional changes.\n\nUse the in-app update prompt to download and install **Veiload-1.0.2.apk**.",
+          "apks": [
+            {
+              "name": "Veiload-1.0.2.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/veiload/releases/download/v1.0.2/Veiload-1.0.2.apk",
+              "sizeBytes": 168674436,
+              "sha256": "3f6948bd837355ce1d591719a27dabf10a630cea4b1365d9abf8a1ae73b200b7"
+            }
+          ]
+        },
+        {
+          "tag": "v1.0.1",
+          "versionName": "1.0.1",
+          "prerelease": false,
+          "publishedAt": "2026-11-18T13:19:19Z",
+          "notesMarkdown": "## Veiload 1.0.1\n\nPrivacy-conscious Android video downloading with multiple automatic retrieval methods for a **very high success rate**.\n\n### Highlights\n- On-device yt-dlp, direct extraction, page detection, and FFmpeg fallbacks\n- No Veiload account, analytics SDK, advertising SDK, or download proxy\n- English and Japanese UI with device-language selection\n- In-app GitHub Release update checks and APK installation\n- Focus mode, refined navigation gestures, and improved My Page structure\n\nDownload **Veiload-1.0.1.apk** below.\n",
+          "apks": [
+            {
+              "name": "Veiload-1.0.1.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/veiload/releases/download/v1.0.1/Veiload-1.0.1.apk",
+              "sizeBytes": 168674540,
+              "sha256": "447d396a38e8e5ffc7736909b3088800c1ede73632bc043c55c423132a079c10"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "inaho-tech/kosen-plus",
+      "applicationId": "com.webclass.plus",
+      "name": "Kosen+",
+      "summary": "木更津高専向けの WebClass、シラバス、時刻表、学習ツール。",
+      "iconUrl": "https://raw.githubusercontent.com/inaho-tech/kosen-plus/HEAD/ios/PlusKosen/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/inaho-tech/kosen-plus/HEAD/screen-shot/android/webclass.png",
+        "https://raw.githubusercontent.com/inaho-tech/kosen-plus/HEAD/screen-shot/android/syllabus.png",
+        "https://raw.githubusercontent.com/inaho-tech/kosen-plus/HEAD/screen-shot/android/bus.png",
+        "https://raw.githubusercontent.com/inaho-tech/kosen-plus/HEAD/screen-shot/android/train.png",
+        "https://raw.githubusercontent.com/inaho-tech/kosen-plus/HEAD/screen-shot/android/tool.png",
+        "https://raw.githubusercontent.com/inaho-tech/kosen-plus/HEAD/screen-shot/android/user.png"
+      ],
+      "allowPrerelease": true,
+      "latestStableTag": "v4.5.5",
+      "latestPrereleaseTag": null,
+      "releases": [
+        {
+          "tag": "v4.5.5",
+          "versionName": "4.5.5",
+          "prerelease": false,
+          "publishedAt": "2026-12-30T02:03:42Z",
+          "notesMarkdown": "## Android 4.5.5\n\n- オフラインでCを実行できるエディターを追加しました。コンソールから実行中に入力できます。\n- PDFのページ回転、並べ替え、文字置換と、撮影した写真のPDF化に対応しました。\n- 成績評価シミュレーターで、選んだ項目を調整して総合60点を目指せるようにしました。\n- ツール一覧と反射神経テストの配色を改善し、試験的な新UIを削除しました。\n- 「マイページ → 情報」に開発者・リポジトリへのリンクを追加しました。起動画面にも開発者名を表示します。\n\niOS用のIPAは前回と同じ4.5.2です。",
+          "apks": [
+            {
+              "name": "KosenPlus-4.5.5-34.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/kosen-plus/releases/download/v4.5.5/KosenPlus-4.5.5-34.apk",
+              "sizeBytes": 66343176,
+              "sha256": "ce3f4a54f8ed26f661bcbabac209943ed76a6f4681af2fbf068acf1cc2e64c85"
+            }
+          ]
+        },
+        {
+          "tag": "v4.5.4",
+          "versionName": "4.5.4",
+          "prerelease": false,
+          "publishedAt": "2026-11-18T02:33:51Z",
+          "notesMarkdown": "## 変更内容\n\n- マイレポートの提出ファイルと添削ファイルを、ダウンロードせずにアプリ内でプレビューできるよう改善\n- PDF・画像・音声・動画・テキストのプレビューに対応\n- ソースコードを行番号・シンタックスハイライト付きで表示\n- プレビュー画面右上に、認証情報を引き継いで保存できるダウンロードボタンを追加\n\n## ダウンロード\n\n- `KosenPlus-4.5.4-33.apk` — Android 8.0以降\n- `PlusKosen-4.5.2-31-unsigned.ipa` — iOS版は前回と同じ4.5.2の未署名IPAです\n",
+          "apks": [
+            {
+              "name": "KosenPlus-4.5.4-33.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/kosen-plus/releases/download/v4.5.4/KosenPlus-4.5.4-33.apk",
+              "sizeBytes": 25674881,
+              "sha256": "99fe97eae89941666c9d747ea6e967d696c8d77f154d73febd3b90f58c92c054"
+            }
+          ]
+        },
+        {
+          "tag": "v4.5.3",
+          "versionName": "4.5.3",
+          "prerelease": false,
+          "publishedAt": "2026-11-15T10:43:55Z",
+          "notesMarkdown": "## 変更内容\n\n- Android版のアップデート確認・ダウンロード・インストール方法をGitHub Releases利用方式へ変更\n\n## ダウンロード\n\n- `KosenPlus-4.5.3-32.apk` — Android 8.0以降\n- `PlusKosen-4.5.2-31-unsigned.ipa` — iOS版は前回と同じ4.5.2の未署名IPAです\n",
+          "apks": [
+            {
+              "name": "KosenPlus-4.5.3-32.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/kosen-plus/releases/download/v4.5.3/KosenPlus-4.5.3-32.apk",
+              "sizeBytes": 34221073,
+              "sha256": "1119e20eb1bf58c5ba76a22187a70637357e309916dbdd32c21d4a062cf468c3"
+            }
+          ]
+        },
+        {
+          "tag": "v4.5.2",
+          "versionName": "4.5.2",
+          "prerelease": false,
+          "publishedAt": "2026-11-15T10:31:10Z",
+          "notesMarkdown": "## Downloads\n\n- `KosenPlus-4.5.2-31.apk` - Android 8.0 or later\n- `PlusKosen-4.5.2-31-unsigned.ipa` - Unsigned iOS IPA (signing is required before installation)",
+          "apks": [
+            {
+              "name": "KosenPlus-4.5.2-31.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/kosen-plus/releases/download/v4.5.2/KosenPlus-4.5.2-31.apk",
+              "sizeBytes": 36191873,
+              "sha256": "17eab02addebb2c4b6b338dd9f1eaa708261bbf39d055e1c13f5be16da310a80"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "inaho-tech/inaho-store",
+      "applicationId": "io.github.inahotech.inahostore",
+      "name": "Inaho Store",
+      "summary": "inaho-tech の Android アプリをまとめて管理、更新。",
+      "iconUrl": null,
+      "screenshots": [],
+      "allowPrerelease": true,
+      "latestStableTag": null,
+      "latestPrereleaseTag": null,
+      "releases": []
+    }
+  ]
+}

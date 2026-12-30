@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "apps": [
+    {
+      "repository": "inaho-tech/Nicorier",
+      "applicationId": "jp.nico.client",
+      "name": "Nicorier",
+      "summary": "ニコニコ動画の視聴、コメント、オフライン保存。",
+      "iconUrl": "https://raw.githubusercontent.com/inaho-tech/Nicorier/HEAD/assets/nicorier-icon.svg",
+      "screenshots": [
+        "https://raw.githubusercontent.com/inaho-tech/Nicorier/HEAD/screen-shot/Home.png",
+        "https://raw.githubusercontent.com/inaho-tech/Nicorier/HEAD/screen-shot/Search.png",
+        "https://raw.githubusercontent.com/inaho-tech/Nicorier/HEAD/screen-shot/Video.png",
+        "https://raw.githubusercontent.com/inaho-tech/Nicorier/HEAD/screen-shot/Library.png"
+      ],
+      "allowPrerelease": true,
+      "apkPatterns": [
+        "^Nicorier[-_](?!.*(?:debug|unsigned|test|split)).+\\.apk$"
+      ],
+      "abiPattern": "(?:^|[-_.])(?<abi>arm64-v8a|armeabi-v7a|x86_64|x86|riscv64|universal)(?=[-_.]|$)"
+    },
+    {
+      "repository": "inaho-tech/TunerYou",
+      "applicationId": "app.hush.music",
+      "name": "TunerYou",
+      "summary": "曲の検索、同期歌詞、ライブラリ管理をまとめた音楽プレイヤー。",
+      "iconUrl": "https://raw.githubusercontent.com/inaho-tech/TunerYou/HEAD/assets/tuneryou-keyline.svg",
+      "screenshots": [],
+      "allowPrerelease": true,
+      "apkPatterns": [
+        "^TunerYou[-_](?!.*(?:debug|unsigned|test|split)).+\\.apk$"
+      ],
+      "abiPattern": "(?:^|[-_.])(?<abi>arm64-v8a|armeabi-v7a|x86_64|x86|riscv64|universal)(?=[-_.]|$)"
+    },
+    {
+      "repository": "inaho-tech/PipiBox",
+      "applicationId": "jp.fanbox.client",
+      "name": "PipiBox",
+      "summary": "pixivFANBOX の投稿を閲覧、整理する非公式クライアント。",
+      "iconUrl": "https://raw.githubusercontent.com/inaho-tech/PipiBox/HEAD/assets/pipibox-icon.svg",
+      "screenshots": [
+        "https://raw.githubusercontent.com/inaho-tech/PipiBox/HEAD/screen-shot/home-tab.png",
+        "https://raw.githubusercontent.com/inaho-tech/PipiBox/HEAD/screen-shot/search-tab.png",
+        "https://raw.githubusercontent.com/inaho-tech/PipiBox/HEAD/screen-shot/creator-tab.png",
+        "https://raw.githubusercontent.com/inaho-tech/PipiBox/HEAD/screen-shot/creator-page.png",
+        "https://raw.githubusercontent.com/inaho-tech/PipiBox/HEAD/screen-shot/post.png",
+        "https://raw.githubusercontent.com/inaho-tech/PipiBox/HEAD/screen-shot/library-tab.png",
+        "https://raw.githubusercontent.com/inaho-tech/PipiBox/HEAD/screen-shot/mypage-tab.png"
+      ],
+      "allowPrerelease": true,
+      "apkPatterns": [
+        "^PipiBox[-_](?!.*(?:debug|unsigned|test|split)).+\\.apk$",
+        "^PixBox[-_](?!.*(?:debug|unsigned|test|split)).+\\.apk$"
+      ],
+      "abiPattern": "(?:^|[-_.])(?<abi>arm64-v8a|armeabi-v7a|x86_64|x86|riscv64|universal)(?=[-_.]|$)"
+    },
+    {
+      "repository": "inaho-tech/veiload",
+      "applicationId": "dev.noirload.app",
+      "name": "Veiload",
+      "summary": "端末上でメディアを解析する動画ダウンローダー。",
+      "iconUrl": "https://raw.githubusercontent.com/inaho-tech/veiload/HEAD/assets/veiload-icon.svg",
+      "screenshots": [
+        "https://raw.githubusercontent.com/inaho-tech/veiload/HEAD/screen-shot/download-from-url.png",
+        "https://raw.githubusercontent.com/inaho-tech/veiload/HEAD/screen-shot/browser.png",
+        "https://raw.githubusercontent.com/inaho-tech/veiload/HEAD/screen-shot/library.png",
+        "https://raw.githubusercontent.com/inaho-tech/veiload/HEAD/screen-shot/settings.png"
+      ],
+      "allowPrerelease": true,
+      "apkPatterns": [
+        "^Veiload[-_](?!.*(?:debug|unsigned|test|split)).+\\.apk$"
+      ],
+      "abiPattern": "(?:^|[-_.])(?<abi>arm64-v8a|armeabi-v7a|x86_64|x86|riscv64|universal)(?=[-_.]|$)"
+    },
+    {
+      "repository": "inaho-tech/kosen-plus",
+      "applicationId": "com.webclass.plus",
+      "name": "Kosen+",
+      "summary": "木更津高専向けの WebClass、シラバス、時刻表、学習ツール。",
+      "iconUrl": "https://raw.githubusercontent.com/inaho-tech/kosen-plus/HEAD/ios/PlusKosen/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/inaho-tech/kosen-plus/HEAD/screen-shot/android/webclass.png",
+        "https://raw.githubusercontent.com/inaho-tech/kosen-plus/HEAD/screen-shot/android/syllabus.png",
+        "https://raw.githubusercontent.com/inaho-tech/kosen-plus/HEAD/screen-shot/android/bus.png",
+        "https://raw.githubusercontent.com/inaho-tech/kosen-plus/HEAD/screen-shot/android/train.png",
+        "https://raw.githubusercontent.com/inaho-tech/kosen-plus/HEAD/screen-shot/android/tool.png",
+        "https://raw.githubusercontent.com/inaho-tech/kosen-plus/HEAD/screen-shot/android/user.png"
+      ],
+      "allowPrerelease": true,
+      "apkPatterns": [
+        "^KosenPlus[-_](?!.*(?:debug|unsigned|test|split)).+\\.apk$"
+      ],
+      "abiPattern": "(?:^|[-_.])(?<abi>arm64-v8a|armeabi-v7a|x86_64|x86|riscv64|universal)(?=[-_.]|$)"
+    },
+    {
+      "repository": "inaho-tech/inaho-store",
+      "applicationId": "io.github.inahotech.inahostore",
+      "name": "Inaho Store",
+      "summary": "inaho-tech の Android アプリをまとめて管理、更新。",
+      "iconUrl": null,
+      "screenshots": [],
+      "allowPrerelease": true,
+      "apkPatterns": [
+        "^Inaho[-_]?Store[-_](?!.*(?:debug|unsigned|test|split)).+\\.apk$",
+        "^app[-_](?!.*(?:debug|unsigned|test|split)).+\\.apk$"
+      ],
+      "abiPattern": "(?:^|[-_.])(?<abi>arm64-v8a|armeabi-v7a|x86_64|x86|riscv64|universal)(?=[-_.]|$)"
+    }
+  ]
+}

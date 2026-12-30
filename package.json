@@ -1,0 +1,16 @@
+{
+  "name": "inaho-store-catalog",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "catalog": "node scripts/update-catalog.mjs"
+  },
+  "dependencies": {
+    "ajv": "^8.21.0",
+    "ajv-formats": "^3.0.1"
+  }
+}
