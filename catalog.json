@@ -405,9 +405,26 @@
       "iconUrl": null,
       "screenshots": [],
       "allowPrerelease": true,
-      "latestStableTag": "v1.0.5",
+      "latestStableTag": "v1.0.6",
       "latestPrereleaseTag": null,
       "releases": [
+        {
+          "tag": "v1.0.6",
+          "versionName": "1.0.6",
+          "prerelease": false,
+          "publishedAt": "2026-12-30T13:25:03Z",
+          "notesMarkdown": "## 修正と改善\n- Inaho Store の更新が完了した後も「今すぐ更新しますか？」と繰り返し表示される問題を修正しました。更新をキャンセルした場合は引き続き再試行できます。\n- 「設定」→「更新を通知する」をオンにすると、起動時と約 6 時間ごとの自動チェックで、更新できるアプリをまとめて通知します。\n- 通知を消した後も更新が残っている場合は、次の定期チェックで再通知します。\n\n## インストール\nAndroid 8.0 以降に対応しています。下の InahoStore-1.0.6.apk をインストールしてください。旧版からの更新はアンインストール不要です。\n\nSHA-256: 705d03584af975ec7e7c97fba716daf9f02518792c06d019162f3a6fa0443d8e",
+          "apks": [
+            {
+              "name": "InahoStore-1.0.6.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/inaho-store/releases/download/v1.0.6/InahoStore-1.0.6.apk",
+              "sizeBytes": 10399930,
+              "sha256": "705d03584af975ec7e7c97fba716daf9f02518792c06d019162f3a6fa0443d8e",
+              "assetId": 971842844
+            }
+          ]
+        },
         {
           "tag": "v1.0.5",
           "versionName": "1.0.5",
