@@ -17,16 +17,30 @@ class StoreModel(app: Application) : AndroidViewModel(app) {
     val installs = store.installs
     private val repo = store.repo
     val snapshot = repo.snapshot
+    val welcomed = MutableStateFlow(repo.prefs.getBoolean("welcome_complete",false))
+    var askedNotifications: Boolean
+        get() = repo.prefs.getBoolean("notifications_requested",false)
+        set(value) { repo.prefs.edit().putBoolean("notifications_requested",value).apply() }
+
+    fun finishWelcome() {
+        repo.prefs.edit().putBoolean("welcome_complete",true).apply()
+        welcomed.value = true
+    }
+
+    val order = MutableStateFlow(AppOrder.restore(repo.prefs.getString("order",null)))
+    fun changeOrder(value: AppOrder) {
+        repo.prefs.edit().putString("order",value.name).apply()
+        order.value = value
+    }
+
     val busy = MutableStateFlow(false)
     val notifications = MutableStateFlow(repo.prefs.getBoolean("notify", false))
-    val dynamic = MutableStateFlow(repo.prefs.getBoolean("dynamic", true))
     init {
         viewModelScope.launch { repo.scan(); refresh() }
     }
     fun scan() { viewModelScope.launch { repo.scan() } }
     fun refresh() {
-        if (busy.value) return
-        busy.value = true
+        if (!busy.compareAndSet(false,true)) return
         viewModelScope.launch {
             try { repo.refresh() } finally { busy.value = false }
         }
@@ -34,10 +48,6 @@ class StoreModel(app: Application) : AndroidViewModel(app) {
     fun beta(id: String, enabled: Boolean) {
         repo.prefs.edit().putBoolean("beta:$id",enabled).apply()
         scan()
-    }
-    fun colors(enabled: Boolean) {
-        repo.prefs.edit().putBoolean("dynamic",enabled).apply()
-        dynamic.value = enabled
     }
     fun notifyUpdates(enabled: Boolean) {
         repo.prefs.edit().putBoolean("notify",enabled).apply()

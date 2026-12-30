@@ -1,0 +1,33 @@
+package io.github.inahotech.inahostore
+
+import kotlinx.serialization.json.Json
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+
+class AppOrderTest {
+    private val app = Json.decodeFromString<Catalog>(File("../catalog.json").readText()).apps.first()
+    private val sample = app.releases.first()
+    private fun row(name: String, day: Int): Listing {
+        val releases = if (day == 0) emptyList() else listOf(sample.copy(publishedAt = "2026-01-0${day}T00:00:00Z"))
+        return Listing(app.copy(name = name,releases = releases),null,false)
+    }
+    private val apps = listOf(row("beta",3),row("zeta",0),row("Alpha",2),row("Gamma",1))
+
+    @Test fun defaultOrderAndRestoration() {
+        assertEquals(AppOrder.NEWEST,AppOrder.restore(null))
+        assertEquals(AppOrder.NEWEST,AppOrder.restore("obsolete"))
+        AppOrder.entries.forEach { assertEquals(it,AppOrder.restore(it.name)) }
+    }
+
+    @Test fun dateOrdersKeepUnpublishedLast() {
+        assertEquals(listOf("beta","Alpha","Gamma","zeta"),AppOrder.NEWEST.arrange(apps).map { it.app.name })
+        assertEquals(listOf("Gamma","Alpha","beta","zeta"),AppOrder.OLDEST.arrange(apps).map { it.app.name })
+    }
+
+    @Test fun namesIgnoreCase() {
+        val names = listOf("Alpha","beta","Gamma","zeta")
+        assertEquals(names,AppOrder.NAME_ASC.arrange(apps).map { it.app.name })
+        assertEquals(names.reversed(),AppOrder.NAME_DESC.arrange(apps).map { it.app.name })
+    }
+}

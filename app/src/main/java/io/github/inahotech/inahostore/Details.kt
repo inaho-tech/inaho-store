@@ -26,14 +26,20 @@ import io.noties.markwon.Markwon
 import java.text.DateFormat
 import java.util.Date
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.window.DialogProperties
+
 @Composable
 fun SwitchRow(icon: Int, label: String, on: Boolean, set: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { set(!on) },
+    Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).clip(RoundedCornerShape(20.dp))
+        .background(MaterialTheme.colorScheme.surfaceContainer)
+        .toggleable(value = on,role = Role.Switch,onValueChange = set).padding(horizontal = 16.dp,vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Jelly(icon,active = on)
         Text(label,Modifier.weight(1f))
-        Switch(checked = on,onCheckedChange = null,
-            thumbContent = if (on) { { Jelly(R.raw.j_check,size = 18,active = true) } } else null)
+        // The official artwork starts on the right (on).
+        Jelly(R.raw.j_toggle,size = 52,active = !on)
     }
 }
 
@@ -41,45 +47,46 @@ fun LazyListScope.details(row: Listing, model: StoreModel, transfer: Transfer?,
     action: (Listing,Release?) -> Unit, external: (String) -> Unit) {
     val app = row.app
     item {
-        Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            Logo(app,84)
-            Column {
-                Text("inaho-tech", color = MaterialTheme.colorScheme.primary)
-                Text(version(row),style = MaterialTheme.typography.titleMedium)
-                Text(app.applicationId, style = MaterialTheme.typography.bodySmall)
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                val appear = remember { Animatable(.84f) }
+                LaunchedEffect(Unit) { appear.animateTo(1f,spring(.57f,360f)) }
+                Box(Modifier.scale(appear.value)) { InstallMeter(app,transfer,88) }
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(app.name,style = MaterialTheme.typography.headlineSmall,fontWeight = FontWeight.Bold)
+                    Text("Inaho Tech",color = MaterialTheme.colorScheme.tertiary)
+                    if (transfer?.id == app.applicationId) TransferInfo(transfer)
+                    else Text(version(row),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            PrimaryAction(row,transfer,action,Modifier.fillMaxWidth())
+            Text(app.summary,style = MaterialTheme.typography.bodyLarge)
+            val apk = row.latest?.choose(Build.SUPPORTED_ABIS)
+            if (apk != null) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerLow,shape = RoundedCornerShape(18.dp)) {
+                    FlowRow(Modifier.fillMaxWidth().padding(16.dp),horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        listOf("最新版" to row.latest.versionName, "サイズ" to "%.1f MB".format(apk.sizeBytes / 1000000.0),
+                            "対応 ABI" to apk.abi).forEach { (label,value) ->
+                            Column(Modifier.padding(end = 6.dp)) {
+                                Text(label,style = MaterialTheme.typography.labelSmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(value,style = MaterialTheme.typography.titleSmall)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
-    item { Text(app.summary) }
-    item {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PrimaryAction(row,transfer,action)
-            OutlinedButton(onClick = { external("https://github.com/" + app.repository) }) {
-                Jelly(R.raw.j_externallink,size = 20)
-                Text("  GitHub")
-            }
-        }
-    }
-    if (app.screenshots.isNotEmpty()) item {
-        var open by remember { mutableStateOf<String?>(null) }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            itemsIndexed(app.screenshots) { i,url ->
-                AsyncImage(url,"スクリーンショット ${i + 1}",Modifier.height(264.dp).width(128.dp)
-                    .clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
-                    .clickable { open = url },contentScale = ContentScale.Fit)
-            }
-        }
-        open?.let { url ->
-            Dialog(onDismissRequest = { open = null }) {
-                AsyncImage(url,"閉じる",Modifier.fillMaxSize().clickable { open = null })
-            }
-        }
-    }
+    if (app.screenshots.isNotEmpty()) item { Screenshots(app.screenshots) }
     if (app.allowPrerelease) item {
         SwitchRow(R.raw.j_sparkles,"ベータ版を受け取る",row.beta) { model.beta(app.applicationId,it) }
     }
-    item { HorizontalDivider() }
-    item { Heading("バージョン履歴") }
+    item { Text(app.applicationId,style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    item { Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Jelly(R.raw.j_history,size = 22,active = true)
+        Heading("バージョン履歴")
+    } }
     val releases = app.releases.filter { row.beta || !it.prerelease }
     if (releases.isEmpty()) item { Text("公開されたバージョンはありません") }
     items(releases,key = { it.tag }) { release ->
@@ -87,7 +94,7 @@ fun LazyListScope.details(row: Listing, model: StoreModel, transfer: Transfer?,
         var confirm by remember { mutableStateOf(false) }
         val apk = release.choose(Build.SUPPORTED_ABIS)
         val older = row.installed != null && compareVersions(row.installed,release.versionName) > 0
-        Column(Modifier.fillMaxWidth().animateContentSize()) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(14.dp)) {
             Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -98,11 +105,12 @@ fun LazyListScope.details(row: Listing, model: StoreModel, transfer: Transfer?,
                 }
                 Jelly(R.raw.j_chevron,if (expanded) "折りたたむ" else "展開",22,expanded,if (expanded) 180f else 0f)
             }
-            if (expanded) {
+            AnimatedVisibility(visible = expanded,enter = expandVertically(tween(280)) + fadeIn(),exit = shrinkVertically(tween(210)) + fadeOut()) {
+                Column {
                 val ctx = LocalContext.current
                 val renderer = remember(ctx) { Markwon.create(ctx) }
                 val color = MaterialTheme.colorScheme.onSurface.toArgb()
-                val link = MaterialTheme.colorScheme.primary.toArgb()
+                val link = MaterialTheme.colorScheme.tertiary.toArgb()
                 AndroidView(factory = { TextView(it).apply { textSize = 15f; setLineSpacing(0f,1.18f) } },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                     update = {
@@ -115,50 +123,43 @@ fun LazyListScope.details(row: Listing, model: StoreModel, transfer: Transfer?,
                     Text("  このバージョンをインストール")
                 }
             }
+            }
         }
         if (confirm) AlertDialog(onDismissRequest = { confirm = false },
             title = { Text(app.name + " " + release.tag) },
             text = { Text(if (older) "Android は通常、旧版への上書きを許可しません。削除するとデータが失われる場合があります。自動で削除することはありません。"
-                else "このバージョンをダウンロードしてインストールしますか？") },
+                else "ダウンロード完了後にインストールを確認できます。取得を開始しますか？") },
             confirmButton = { Button(onClick = { confirm = false; action(row,release) }) { Text("続ける") } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("キャンセル") } })
     }
 }
+
 
 fun LazyListScope.settings(model: StoreModel, state: Snapshot, notifications: (Boolean) -> Unit, external: (String) -> Unit) {
     item { Heading("アップデート") }
     item {
         val on by model.notifications.collectAsStateWithLifecycle()
         SwitchRow(R.raw.j_bell,"更新を通知する",on,notifications)
-        Text("ネットワーク接続時に約 6 時間ごとに確認します。",style = MaterialTheme.typography.bodySmall)
+        Text("ネットワーク接続時に約 6 時間ごとに確認します。",Modifier.padding(12.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,style = MaterialTheme.typography.bodySmall)
     }
-    if (Build.VERSION.SDK_INT >= 31) item {
-        val dynamic by model.dynamic.collectAsStateWithLifecycle()
-        SwitchRow(R.raw.j_sparkles,"壁紙の色を使う",dynamic,model::colors)
-    }
-    item { HorizontalDivider() }
-    item { Heading("カタログ") }
     item {
-        Text(if (state.time > 0) "最終取得  " + DateFormat.getDateTimeInstance().format(Date(state.time))
-            else "アプリに同梱された一覧を使用中")
-        TextButton(onClick = model::refresh) { Jelly(R.raw.j_cloudsync); Text("  今すぐ再読み込み") }
-    }
-    item { PrivateAccess(model) }
-    item { HorizontalDivider() }
-    item {
-        Heading("Inaho Store")
-        Text("設定とキャッシュは端末に保存します。アクセス解析や広告はありません。")
-        TextButton(onClick = { external("https://github.com/inaho-tech/inaho-store") }) {
-            Jelly(R.raw.j_externallink); Text("  GitHub")
-        }
-        var license by remember { mutableStateOf(false) }
-        TextButton(onClick = { license = true }) { Text("Made of Jelly  ·  MIT License") }
-        if (license) {
-            val context = LocalContext.current
-            val text = remember { context.resources.openRawResource(R.raw.madeofjelly_license).bufferedReader().use { it.readText() } }
-            AlertDialog(onDismissRequest = { license = false },title = { Text("Made of Jelly") },
-                text = { Text(text,Modifier.verticalScroll(rememberScrollState())) },
-                confirmButton = { TextButton(onClick = { license = false }) { Text("閉じる") } })
+        val busy by model.busy.collectAsStateWithLifecycle()
+        Surface(shape = RoundedCornerShape(22.dp),color = MaterialTheme.colorScheme.surfaceContainer) {
+            Row(Modifier.padding(16.dp),verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Heading("カタログ")
+                    Text(when {
+                        busy -> "確認中…"
+                        state.offline -> "オフライン・保存済みの一覧を表示中"
+                        state.time > 0 -> "最終取得  " + DateFormat.getDateTimeInstance(3,3).format(Date(state.time))
+                        else -> "同梱された一覧を使用中"
+                    },color = MaterialTheme.colorScheme.onSurfaceVariant,style = MaterialTheme.typography.bodySmall)
+                }
+                Refresh(busy,model::refresh)
+            }
         }
     }
+    item { InstallPermissions() }
+    item { AboutStore(external) }
 }

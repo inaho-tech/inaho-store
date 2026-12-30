@@ -1,23 +1,32 @@
 # Inaho Store
 
-inaho-tech の Android アプリを GitHub Releases から配布する個人用ストア。
+Inaho Tech の Android アプリを GitHub Releases から配布する個人用ストア。
 端末は [静的カタログ](https://raw.githubusercontent.com/inaho-tech/inaho-store/main/catalog.json) を
 公開時は 1 回の GET で取得する。画像と APK は必要なときに個別に取得する。APK に GitHub トークンは含めない。
 
 ## Android 版
 
 Android 8.0 以降に対応。ホームのアプリ行をタップすると詳細、右のボタンでインストール・更新・起動を行える。
-初回は「この提供元のアプリを許可」の設定から戻ると取得を続行する。Android 12 以降では
+初回の案内は「ストアを開く」を押すまで表示する。機能説明の次にインストールと通知の許可を個別に選べる。
+権限が不足しているときは影響を説明してから、設定に戻るか後回しにするかを選べる。案内から設定画面へ移動しても APK は取得しない。
+アプリを選択してから「この提供元のアプリを許可」の設定へ移動した場合は、戻ると取得を続行する。Android 12 以降では
 ストア経由で導入したアプリとストア自身の更新で確認の省略を要求する。実際の確認の要否は OS が決定する。
 設定で更新通知をオンにすると、ネットワーク接続時に約 6 時間ごとに確認する。ベータ版は各詳細画面で選択する。
 
+インストールを開始すると、データ同期用のフォアグラウンドサービスが APK の取得と検証を行う。
+ホームに戻ったり他のアプリを開いたりしても継続する。ダウンロード中は通知からキャンセルできる。
+検証後にストア内で確認し、承認後に再検証して Android の PackageInstaller に引き継ぐ。
+バックグラウンドでは通知から確認できる。保留や Android の確認画面でのキャンセル後は、対象行から再開できる。
+一度に保管する APK は 1 件。別のアプリを取得するには確認画面で保留中の APK を削除する。
+強制停止や OS の実行制限で中断する場合がある。通知の許可と定期更新の設定は別々に変更できる。
+
+設定から開発者の [GitHub](https://github.com/inaho-tech) と [X](https://x.com/inaho_tech)、
+[ストアのソースコード](https://github.com/inaho-tech/inaho-store)、主要ライブラリのライセンスを参照できる。
+[開発者ロゴ](https://avatars.githubusercontent.com/u/318154949?v=4) とライセンス本文はアプリに同梱している。
+
 初回起動時のオフライン対策としてビルド時の catalog.json を同梱する。通信エラー時は最後に取得した一覧を優先する。
-ストアのリポジトリが非公開の場合でも、同梱一覧にある公開 APK は取得できる。
-非公開期間に最新の一覧やストアの APK が必要な場合のみ、設定の「非公開リポジトリに接続」から、
-対象を inaho-tech/inaho-store に限定した Contents 読み取り専用の fine-grained personal access token を登録できる。
-トークンは Android Keystore の鍵で暗号化する。公開 URL が 404 を返した場合に GitHub Contents API を使い、
-登録中はストア自身の APK を assetId で GitHub Releases API から取得する。公開後は設定から接続情報を削除できる。
-GitHub Actions の GITHUB_TOKEN と個人のトークンは別物で、どちらもソースや配布 APK に書き込まない。
+公開カタログと APK は匿名で取得する。アプリにログインやトークンの設定は不要。
+画面は黒を基調とし、システムの壁紙やライトモード設定に影響されない。
 
 Android SDK 37 と JDK 17 以上を用意し、Windows では次のコマンドで検証する。
 
@@ -27,8 +36,7 @@ Android SDK 37 と JDK 17 以上を用意し、Windows では次のコマンド�
 
 署名はローカルの .local/inaho.jks（別名 inaho）と .local/signing.txt を使う。
 この 2 ファイルは非公開で保管し、同じ署名を継続使用する。未設定の場合、リリースビルドは未署名になる。
-更新時は versionCode と versionName を上げ、署名済み APK を InahoStore-<version>.apk として
-対応する v<version> タグの GitHub Release に添付する。
+ローカルビルドや実機へのインストールでは GitHub Release を作成しない。リリースは明示的な指示がある場合のみ行う。
 
 ## 構成
 
@@ -58,7 +66,11 @@ app/
     java/io/github/inahotech/inahostore/
       Catalog.kt       モデル、バージョン比較、ABI 選択
       Repository.kt    取得、キャッシュ、PackageManager
-      PrivateAccess.kt 非公開リポジトリの任意設定
+      Welcome.kt       初回の機能説明と権限設定
+      JellyControls.kt Magnetic Dock と Liquid Tabs の Compose 実装
+      Motion.kt        固定の黒テーマ、等比アニメーション、更新ボタン
+      About.kt         起動画面、権限、開発者情報、ライセンス、空の一覧
+      InstallService.kt バックグラウンド処理と進捗通知
       Installer.kt     APK 取得、検証、PackageInstaller、結果受信
       MainActivity.kt  権限、テーマ、画面遷移
       StoreUi.kt       ホーム、更新、Made of Jelly 共通部品
@@ -68,7 +80,14 @@ app/
 ```
 
 [Made of Jelly](https://github.com/minwookshin/madeofjelly) は Web 向けのため、
-公式 SVG に Compose の動きを付け、ナビゲーション、主要操作、設定に使用する。
+公式アイコンの動きを 60 fps のベクターデータに変換し、JellyFrames.kt で再生する。
+再生成には下記コミットの信頼できるソースを用い、プロジェクト直下で
+`node scripts/jelly-frames.mjs path/to/madeofjelly` を実行する。生成済みのデータは app/src/main/assets/jelly に同梱する。
+[Sort](https://madeofjelly.com/icons/sort) は並び替え、[Context Meter](https://madeofjelly.com/components/context-meter) を基にした円形表示はダウンロード進捗に使う。
+[Magnetic Dock](https://madeofjelly.com/components/magnetic-dock) は下部ナビゲーションに、
+[Liquid Tabs](https://madeofjelly.com/components/liquid-tabs) は一覧の絞り込みに使用する。
+公式の source/ui/MagneticDock.tsx と source/ui/LiquidTabs.tsx を基に Kotlin に移植した。
+どちらもタップのほかに左右のドラッグで選択できる。
 取得元は f81314dfde07b65a9c0069825c710d0f55dbd690。MIT ライセンスは app/src/main/res/raw/madeofjelly_license.txt に同梱する。
 端末のアニメーション無効設定に対応し、静止時も状態がわかるようにする。
 

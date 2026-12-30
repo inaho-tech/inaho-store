@@ -29,7 +29,6 @@ data class Snapshot(val rows: List<Listing> = emptyList(), val time: Long = 0, v
 
 class Repository(private val ctx: Context) {
     val client = OkHttpClient.Builder().followSslRedirects(false).build()
-    val access = Access(ctx)
     val prefs = ctx.getSharedPreferences("store", Context.MODE_PRIVATE)
     private val file = AtomicFile(File(ctx.filesDir, "catalog.json"))
     private val json = Json { ignoreUnknownKeys = true }
@@ -72,11 +71,7 @@ class Repository(private val ctx: Context) {
     suspend fun refresh() = withContext(Dispatchers.IO) {
         mutex.withLock {
             try {
-                val public = client.newCall(Request.Builder().url(CATALOG_URL).build()).execute()
-                val response = if (public.code == 404 && access.enabled) {
-                    public.close()
-                    client.newCall(access.request()).execute()
-                } else public
+                val response = client.newCall(Request.Builder().url(CATALOG_URL).build()).execute()
                 val raw = response.use {
                     check(it.isSuccessful)
                     it.body.string()

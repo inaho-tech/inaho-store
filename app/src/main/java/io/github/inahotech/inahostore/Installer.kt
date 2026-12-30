@@ -9,26 +9,80 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.Call
 import okhttp3.Request
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.security.MessageDigest
 
-data class Transfer(val id: String, val progress: Float?, val label: String)
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+
+@Serializable
+data class InstallTarget(val id: String, val name: String, val version: String, val apk: Apk, val update: Boolean)
+
+enum class Phase { DOWNLOADING, VERIFYING, READY, INSTALLING, SYSTEM }
+
+data class Transfer(val target: InstallTarget, val phase: Phase, val bytes: Long = 0L) {
+    val id get() = target.id
+    val progress get() = if (phase == Phase.DOWNLOADING) bytes.toFloat()/target.apk.sizeBytes else null
+    val label get() = when (phase) {
+        Phase.DOWNLOADING -> if (target.update) "更新をダウンロード中" else "ダウンロード中"
+        Phase.VERIFYING -> "検証中"
+        Phase.READY -> "インストール待ち"
+        Phase.INSTALLING -> if (target.update) "更新中" else "インストール中"
+        Phase.SYSTEM -> "Android の確認待ち"
+    }
+}
 
 class Installer(private val store: Store) {
-    val active = MutableStateFlow<Transfer?>(null)
-    val message = MutableStateFlow<String?>(null)
-    val confirmation = MutableStateFlow<Intent?>(null)
+    private val prefs get() = store.repo.prefs
+    private val pm get() = store.packageManager
+    private val file get() = File(store.noBackupFilesDir,"pending.apk")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var job: Job? = null
     @Volatile private var call: Call? = null
-    private val prefs get() = store.repo.prefs
-    private val pm get() = store.packageManager
+    var visible = false
+    val active = MutableStateFlow<Transfer?>(null)
+    val message = MutableStateFlow<String?>(null)
+    val confirmation = MutableStateFlow<Intent?>(null)
+    val review = MutableStateFlow(false)
+
+    init {
+        val saved = prefs.getString("verified",null)
+        val target = saved?.let { runCatching { Json.decodeFromString<InstallTarget>(it) }.getOrNull() }
+        if (target != null && file.isFile) {
+            val session = prefs.getInt("session",-1)
+            if (session >= 0 && pm.packageInstaller.getSessionInfo(session) != null) {
+                active.value = Transfer(target,Phase.SYSTEM)
+            } else {
+                prefs.edit().remove("session").remove("sessionName").apply()
+                ready(target)
+            }
+        }
+    }
 
     fun cancel() {
-        if (active.value?.progress != null) {
+        if (active.value?.phase == Phase.DOWNLOADING) {
             job?.cancel()
             call?.cancel()
         }
+    }
+
+    private fun clear() {
+        prefs.edit().remove("verified").remove("session").remove("sessionName").apply()
+        file.delete()
+        review.value = false
+        active.value = null
+        InstallNotice.dismiss(store)
+    }
+
+    fun discard() {
+        if (active.value?.phase == Phase.READY) clear()
+    }
+
+    private fun ready(target: InstallTarget) {
+        active.value = Transfer(target,Phase.READY)
+        review.value = true
+        if (!visible) InstallNotice.ready(store,target.name)
     }
 
     fun start(entry: Entry, release: Release) {
@@ -39,36 +93,77 @@ class Installer(private val store: Store) {
             return
         }
         val id = entry.applicationId
-        active.value = Transfer(id, 0f, "ダウンロード")
+        val installed = runCatching { pm.getPackageInfo(id,0) }.isSuccess
+        begin(InstallTarget(id,entry.name,release.versionName,apk,installed),false)
+    }
+
+    fun approve() {
+        val ready = active.value?.takeIf { it.phase == Phase.READY } ?: return
+        review.value = false
+        begin(ready.target,true)
+    }
+
+    private fun begin(target: InstallTarget,approved: Boolean) {
+        active.value = Transfer(target,if (approved) Phase.VERIFYING else Phase.DOWNLOADING)
+        try {
+            store.startForegroundService(Intent(store,InstallService::class.java)
+                .putExtra("target",Json.encodeToString(target)).putExtra("approved",approved))
+        } catch (_: RuntimeException) {
+            if (approved) ready(target) else active.value = null
+            message.value = "画面を開いたまま再試行してください"
+        }
+    }
+
+    fun perform(target: InstallTarget,approved: Boolean,finished: () -> Unit) {
+        if (job?.isActive == true) return
         job = scope.launch {
+            var verified = false
             try {
                 withContext(Dispatchers.IO) {
-                    val file = File(store.cacheDir, "install.apk")
-                    try {
-                        download(id, apk, file)
-                        ensureActive()
-                        active.value = Transfer(id, null, "検証中")
-                        verify(id, file)
-                        ensureActive()
-                        active.value = Transfer(id, null, "インストール中")
-                        commit(id, file)
-                    } finally {
-                        file.delete()
-                        call = null
+                    if (!approved) download(target,file)
+                    ensureActive()
+                    active.value = Transfer(target,Phase.VERIFYING)
+                    if (approved) {
+                        // Recheck the exact file after a deferred confirmation or process restart.
+                        check(file.length() == target.apk.sizeBytes) { "APK サイズ不一致" }
+                        val digest = MessageDigest.getInstance("SHA-256")
+                        file.inputStream().buffered().use { input ->
+                            val buf = ByteArray(65536)
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                digest.update(buf,0,n)
+                            }
+                        }
+                        check(digest.digest().toHexString() == target.apk.sha256) { "APK の整合性を確認できません" }
+                    }
+                    verify(target.id,file)
+                    ensureActive()
+                    if (approved) {
+                        verified = true
+                        active.value = Transfer(target,Phase.INSTALLING)
+                        commit(target.id,target.name,file)
+                    } else {
+                        check(prefs.edit().putString("verified",Json.encodeToString(target)).commit())
                     }
                 }
+                if (!approved) ready(target)
             } catch (e: Exception) {
-                message.value = if (!isActive) "キャンセルしました" else e.message ?: "インストールに失敗しました"
-                active.value = null
+                val text = if (!isActive) "キャンセルしました" else e.message ?: "インストールに失敗しました"
+                if (verified) ready(target) else clear()
+                message.value = text
+                if (!visible && isActive && !verified) InstallNotice.result(store,target.name,text)
+            } finally {
+                call = null
+                finished()
             }
         }
     }
 
-    private suspend fun download(id: String, apk: Apk, file: File) {
+    private suspend fun download(target: InstallTarget, file: File) {
+        val apk = target.apk
         val digest = MessageDigest.getInstance("SHA-256")
-        val access = store.repo.access
-        val source = if (id == store.packageName && apk.assetId != null && access.enabled)
-            access.request(apk.assetId) else Request.Builder().url(apk.url).build()
+        val source = Request.Builder().url(apk.url).build()
         val request = store.repo.client.newCall(source)
         call = request
         currentCoroutineContext().ensureActive()
@@ -86,7 +181,7 @@ class Installer(private val store: Store) {
                     check(total <= apk.sizeBytes) { "APK サイズ不一致" }
                     out.write(buffer, 0, count)
                     digest.update(buffer, 0, count)
-                    active.value = Transfer(id, total.toFloat() / apk.sizeBytes, "ダウンロード")
+                    active.value = Transfer(target,Phase.DOWNLOADING,total)
                 }
                 check(total == apk.sizeBytes && digest.digest().toHexString() == apk.sha256) {
                     "APK の整合性を確認できません。取得を中止しました"
@@ -117,7 +212,7 @@ class Installer(private val store: Store) {
         }
     }
 
-    private fun commit(id: String, file: File) {
+    private fun commit(id: String, name: String, file: File) {
         val installer = pm.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(id)
@@ -138,10 +233,11 @@ class Installer(private val store: Store) {
                     (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
                 val callback = PendingIntent.getBroadcast(store, sessionId,
                     Intent(store, InstallResult::class.java).setAction("inaho.install.$sessionId"), flags)
-                check(prefs.edit().putInt("session", sessionId).commit())
+                check(prefs.edit().putInt("session", sessionId).putString("sessionName",name).commit())
                 session.commit(callback.intentSender)
             }
         } catch (e: Exception) {
+            prefs.edit().remove("session").remove("sessionName").apply()
             installer.abandonSession(sessionId)
             throw e
         }
@@ -153,18 +249,31 @@ class Installer(private val store: Store) {
         if (session < 0 || intent.action != "inaho.install.$session") return
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            confirmation.value = intent.getParcelableExtra(Intent.EXTRA_INTENT)
+            val prompt = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+            if (prompt != null) {
+                active.value = active.value?.copy(phase = Phase.SYSTEM)
+                confirmation.value = prompt
+                if (!visible) InstallNotice.confirm(store,session,prompt,prefs.getString("sessionName",null) ?: "Inaho Store")
+                return
+            }
+        }
+        val name = prefs.getString("sessionName",null) ?: "Inaho Store"
+        prefs.edit().remove("session").remove("sessionName").apply()
+        InstallNotice.dismiss(store)
+        confirmation.value = null
+        val target = active.value?.target
+        if (status == PackageInstaller.STATUS_FAILURE_ABORTED && target != null && file.isFile) {
+            ready(target)
             return
         }
-        prefs.edit().remove("session").apply()
-        confirmation.value = null
-        active.value = null
+        clear()
         message.value = when (status) {
             PackageInstaller.STATUS_SUCCESS -> "インストールしました"
             PackageInstaller.STATUS_FAILURE_ABORTED -> "インストールを中止しました"
             PackageInstaller.STATUS_FAILURE_STORAGE -> "空き容量が不足しています"
             else -> "インストール失敗（$status）" + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
         }
+        if (!visible) InstallNotice.result(store,name,message.value.orEmpty())
         scope.launch { store.repo.scan() }
     }
 }

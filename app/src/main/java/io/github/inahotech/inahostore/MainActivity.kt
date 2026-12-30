@@ -11,11 +11,10 @@ import androidx.activity.compose.*
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.activity.SystemBarStyle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.*
@@ -27,30 +26,32 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         updates.value = intent.action == "updates"
+        if (intent.action == "review") model.installs.review.value = true
     }
 
     override fun onResume() {
         super.onResume()
+        model.installs.visible = true
         model.scan()
         if (model.notifications.value && !getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled())
             model.notifyUpdates(false)
     }
 
+    override fun onPause() {
+        model.installs.visible = false
+        super.onPause()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { it.remove() }
+        enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         if (savedInstanceState == null) updates.value = intent.action == "updates"
         setContent {
-            val dynamic by model.dynamic.collectAsStateWithLifecycle()
-            val dark = isSystemInDarkTheme()
-            val scheme = when {
-                dynamic && Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
-                dark -> darkColorScheme(primary = Color(0xFF90D5B8), onPrimary = Color(0xFF003829),
-                    secondaryContainer = Color(0xFF28493E), onSecondaryContainer = Color(0xFFD1F7E6))
-                else -> lightColorScheme(primary = Color(0xFF14674D), secondaryContainer = Color(0xFFC6F1DD),
-                    onSecondaryContainer = Color(0xFF0C3529))
+            MaterialTheme(colorScheme = InahoBlack) {
+                Screen()
+                StoreSplash(savedInstanceState == null && intent.action == Intent.ACTION_MAIN)
             }
-            MaterialTheme(colorScheme = scheme) { Screen() }
         }
     }
 
@@ -88,6 +89,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(Unit) {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 activity.confirmation.filterNotNull().collect {
+                    InstallNotice.dismiss(this@MainActivity)
                     activity.confirmation.value = null
                     launch(it)
                 }
@@ -110,6 +112,36 @@ class MainActivity : ComponentActivity() {
                 ask = false
                 permission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:$packageName")))
             }) { Text("設定を開く") } })
+        val complete by model.welcomed.collectAsStateWithLifecycle()
+        fun requestNotifications(enabled: Boolean) {
+            if (enabled && Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+                (!model.askedNotifications || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
+                model.askedNotifications = true
+                notify.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else if (enabled && !getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()) {
+                launch(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))
+            } else model.notifyUpdates(enabled)
+        }
+        if (!complete) {
+            Welcome(snackbar,
+                allowInstalls = { launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:$packageName"))) },
+                enableNotifications = { requestNotifications(true) },
+                finish = model::finishWelcome)
+            return
+        }
+        val review by activity.review.collectAsStateWithLifecycle()
+        val ready = transfer?.takeIf { it.phase == Phase.READY }
+        if (review && ready != null) {
+            LaunchedEffect(ready) { InstallNotice.dismiss(this@MainActivity) }
+            ReviewInstall(ready.target,state.rows.find { it.app.applicationId == ready.id }?.app,
+                approve = {
+                    if (packageManager.canRequestPackageInstalls()) activity.approve()
+                    else launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:$packageName")))
+                },
+                later = { activity.review.value = false },
+                discard = activity::discard)
+        }
         StoreUi(model, state, transfer, snackbar, tab, row,
             navigate = { tab = it; selected = null },
             select = { selected = it },
@@ -124,14 +156,7 @@ class MainActivity : ComponentActivity() {
                     if (packageManager.canRequestPackageInstalls()) install() else ask = true
                 }
             },
-            notifications = { enabled ->
-                if (enabled && Build.VERSION.SDK_INT >= 33 &&
-                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-                    notify.launch(Manifest.permission.POST_NOTIFICATIONS)
-                else if (enabled && !getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled())
-                    launch(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))
-                else model.notifyUpdates(enabled)
-            },
+            notifications = ::requestNotifications,
             external = { launch(Intent(Intent.ACTION_VIEW,Uri.parse(it))) })
     }
 }

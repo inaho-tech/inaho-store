@@ -15,6 +15,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
@@ -26,46 +27,25 @@ import io.noties.markwon.Markwon
 import java.text.DateFormat
 import java.util.Date
 
-@Composable
-fun Jelly(icon: Int, description: String? = null, size: Int = 26, active: Boolean = false, angle: Float = 0f) {
-    val scale = remember { Animatable(1f) }
-    LaunchedEffect(active) {
-        if (active) {
-            if (icon == R.raw.j_download) {
-                // JellyDownload's impact and rebound, applied to the SVG as one layer.
-                scale.animateTo(1f, keyframes {
-                    durationMillis = 720
-                    1f at 187
-                    .803f at 284
-                    1.065f at 410
-                    1f at 518
-                })
-            } else {
-                scale.animateTo(.79f,tween(85))
-                scale.animateTo(1f,spring(.29f,480f))
-            }
-        }
-    }
-    AsyncImage(icon, description, Modifier.size(size.dp).graphicsLayer {
-        scaleX = 1f + (1f - scale.value) * (if (icon == R.raw.j_download) .355f else 1f)
-        scaleY = scale.value
-        rotationZ = angle + (scale.value - 1) * 40
-        if (icon == R.raw.j_download) transformOrigin = TransformOrigin(.5f,.9f)
-    })
-}
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.delay
 
 @Composable
 fun Logo(app: Entry, side: Int) {
-    Box(Modifier.size(side.dp).clip(RoundedCornerShape((side/4).dp))
+    Box(Modifier.requiredSize(side.dp).clip(RoundedCornerShape((side/4).dp))
         .background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-        if (app.iconUrl == null) AsyncImage(R.drawable.inaho,null,Modifier.fillMaxSize())
-        else coil.compose.SubcomposeAsyncImage(app.iconUrl,null,Modifier.fillMaxSize(),
+        if (app.iconUrl == null) AsyncImage(R.drawable.store_bag,null,Modifier.fillMaxSize())
+        else coil.compose.SubcomposeAsyncImage(app.iconUrl,null,Modifier.fillMaxSize(),contentScale = ContentScale.Fit,
             error = { Box(contentAlignment = Alignment.Center) { Text(app.name.take(1),style=MaterialTheme.typography.headlineSmall) } })
     }
 }
 
 @Composable
-private fun DestinationIcon(i: Int, active: Boolean, count: Int) {
+fun DestinationIcon(i: Int, active: Boolean, count: Int) {
     BadgedBox(badge = { if (i == 1 && count > 0) Badge { Text("$count") } }) {
         Jelly(listOf(R.raw.j_home,R.raw.j_download,R.raw.j_settings)[i], active = active)
     }
@@ -77,110 +57,132 @@ fun StoreUi(model: StoreModel, state: Snapshot, transfer: Transfer?, snackbar: S
     tab: Int, detail: Listing?, navigate: (Int) -> Unit, select: (String?) -> Unit,
     action: (Listing,Release?) -> Unit, notifications: (Boolean) -> Unit, external: (String) -> Unit) {
     val busy by model.busy.collectAsStateWithLifecycle()
-    val labels = listOf("ホーム","アップデート","設定")
-    val updates = state.rows.filter { it.update }
+
+    val labels = listOf("ホーム","更新","設定")
+    val order by model.order.collectAsStateWithLifecycle()
+    val sorted = remember(state.rows,order) { order.arrange(state.rows) }
+    val updates = sorted.filter { it.update }
     val colors = MaterialTheme.colorScheme
+    val saved = rememberSaveableStateHolder()
+    val page = detail?.app?.applicationId ?: tab.toString()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 700.dp
+        val floating = !wide && detail == null
+        val backdrop = rememberDockBackdrop(floating)
+        val direction = LocalLayoutDirection.current
         Row {
-            if (wide) NavigationRail {
+            if (wide) NavigationRail(containerColor = colors.surfaceContainerLow) {
                 labels.forEachIndexed { i,label ->
-                    NavigationRailItem(selected = tab == i, onClick = { navigate(i) },
-                        icon = { DestinationIcon(i,tab == i,updates.size) }, label = { Text(label) })
+                    NavigationRailItem(selected = tab == i,onClick = { navigate(i) },
+                        icon = { DestinationIcon(i,tab == i,updates.size) },label = { Text(label) })
                 }
             }
             Scaffold(snackbarHost = { SnackbarHost(snackbar) },
                 topBar = {
-                    TopAppBar(title = { Text(detail?.app?.name ?: if (tab == 0) "Inaho Store" else labels[tab],
-                        fontWeight = FontWeight.Bold) },
-                        navigationIcon = {
-                            if (detail != null) IconButton(onClick = { select(null) }) {
-                                Jelly(R.raw.j_arrowright,"戻る",angle = 180f)
-                            }
-                        },
-                        actions = {
-                            if (tab != 2) IconButton(enabled = !busy,onClick = model::refresh) {
-                                Jelly(R.raw.j_cloudsync,"再読み込み",30,busy)
-                            }
-                        })
+                    TopAppBar(title = {
+                        AnimatedContent(detail?.app?.name ?: if (tab == 0) "Inaho Store" else labels[tab],
+                            label = "title") {
+                            Text(it,fontWeight = FontWeight.Bold,letterSpacing = (-.7).sp,
+                                fontSize = if (detail == null) 27.sp else 21.sp,maxLines = 1,overflow = TextOverflow.Ellipsis)
+                        }
+                    }, navigationIcon = {
+                        if (detail != null) IconButton(onClick = { select(null) }) {
+                            Jelly(R.raw.j_arrowright,"戻る",angle = 180f,tint = colors.onSurface)
+                        }
+                    },actions = {
+                        if (detail != null) CopyGitHubLink(detail.app)
+                        if (detail != null) IconButton(onClick = { external("https://github.com/" + detail.app.repository) }) {
+                            Jelly(R.raw.j_externallink,"GitHub を開く",24,tint = colors.onSurface)
+                        } else if (tab != 2) {
+                            SortMenu(order,model::changeOrder)
+                            Refresh(busy,model::refresh)
+                        }
+                        Spacer(Modifier.width(10.dp))
+                    })
                 },
                 bottomBar = {
-                    if (!wide && detail == null) NavigationBar {
-                        labels.forEachIndexed { i,label ->
-                            NavigationBarItem(selected = tab == i,onClick = { navigate(i) },
-                                icon = { DestinationIcon(i,tab == i,updates.size) }, label = { Text(label) })
-                        }
-                    }
+                    if (floating) MagneticDock(labels,tab,updates.size,navigate,backdrop)
                 }) { padding ->
-                Column(Modifier.padding(padding).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    if (transfer != null) {
-                        val name = state.rows.find { it.app.applicationId == transfer.id }?.app?.name.orEmpty()
-                        Surface(color = colors.secondaryContainer) {
-                            Column(Modifier.widthIn(max = 740.dp).fillMaxWidth().padding(horizontal = 20.dp,vertical = 8.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Jelly(R.raw.j_download, size = 22, active = true)
-                                    Text("  $name  ·  ${transfer.label}",Modifier.weight(1f))
-                                    transfer.progress?.let {
-                                        Text("${(it * 100).toInt()}%")
-                                        IconButton(onClick = model.installs::cancel) { Jelly(R.raw.j_close,"キャンセル") }
-                                    }
+                // Scaffold still measures the dock for snackbars. Only the final scroll
+                // position needs to clear it; the viewport extends to the bottom edge.
+                val bottomSpace = if (floating) padding.calculateBottomPadding() else 0.dp
+                val viewport = if (floating) PaddingValues(
+                    start = padding.calculateStartPadding(direction),
+                    top = padding.calculateTopPadding(),
+                    end = padding.calculateEndPadding(direction)
+                ) else padding
+                Column(Modifier.fillMaxSize().dockSource(backdrop).padding(viewport),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    AnimatedContent(page, modifier = Modifier.weight(1f).widthIn(max = 760.dp).fillMaxWidth(),
+                        transitionSpec = {
+                            val forward = if (targetState.length > 1 || (initialState.length == 1 && targetState > initialState)) 1 else -1
+                            (slideInHorizontally(tween(320)) { it * forward / 5 } + fadeIn(tween(220,50))) togetherWith
+                                (slideOutHorizontally(tween(220)) { -it * forward / 8 } + fadeOut(tween(145)))
+                        },label = "page") { key ->
+                        saved.SaveableStateProvider(key) {
+                            val item = state.rows.find { it.app.applicationId == key }
+                            val list = rememberLazyListState()
+                            var previous by rememberSaveable { mutableStateOf(order.name) }
+                            LaunchedEffect(order) {
+                                if (previous != order.name) {
+                                    previous = order.name
+                                    list.scrollToItem(0)
                                 }
-                                if (transfer.progress == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-                                else LinearProgressIndicator(progress = { transfer.progress },modifier = Modifier.fillMaxWidth())
                             }
-                        }
-                    }
-                    key(tab,detail?.app?.applicationId) {
-                        LazyColumn(Modifier.widthIn(max = 740.dp).fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = 20.dp,vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            if (state.offline && tab != 2) item {
-                                Text(if (state.time == 0L) "最新情報を取得できないため、同梱の一覧を表示しています"
-                                    else "通信できないため、保存済みの一覧を表示しています",
-                                    color = colors.onSurfaceVariant,style = MaterialTheme.typography.bodySmall)
+                            var filter by rememberSaveable { mutableIntStateOf(0) }
+                            var query by rememberSaveable { mutableStateOf("") }
+                            val matches = remember(sorted,query) { sorted.filter { it.app.matchesSearch(query) } }
+                            val rows = matches.filter {
+                                when (filter) { 1 -> it.installed != null || it.app.applicationId == transfer?.id; 2 -> it.installed == null; else -> true }
                             }
-                            when {
-                                detail != null -> details(detail,model,transfer,action,external)
-                                tab == 2 -> settings(model,state,notifications,external)
-                                else -> {
-                                    item {
-                                        Surface(shape = RoundedCornerShape(26.dp),color = colors.secondaryContainer,
-                                            onClick = { if (tab == 0) navigate(1) else model.refresh() }) {
-                                            Row(Modifier.fillMaxWidth().padding(20.dp),verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                                Jelly(if (updates.isEmpty()) R.raw.j_check else R.raw.j_package,size = 48,active = true)
-                                                Column(Modifier.weight(1f)) {
-                                                    Text(when {
-                                                        state.rows.isEmpty() -> "読み込み中"
-                                                        updates.isNotEmpty() -> "${updates.size} 件の更新があります"
-                                                        state.rows.none { it.installed != null } -> "アプリを見つける"
-                                                        else -> "利用できる更新はありません"
-                                                    },style = MaterialTheme.typography.titleMedium)
-                                                    Text(if (state.time == 0L) "同梱カタログ" else
-                                                        "最終確認  " + DateFormat.getDateTimeInstance(3,3).format(Date(state.time)),
-                                                        style = MaterialTheme.typography.bodySmall)
-                                                }
-                                                Jelly(if (tab == 0) R.raw.j_arrowright else R.raw.j_cloudsync)
+                            LazyColumn(Modifier.fillMaxSize(),state = list,
+                                contentPadding = PaddingValues(start = 18.dp,end = 18.dp,top = 10.dp,bottom = if (floating) bottomSpace + 8.dp else 32.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (state.offline && key != "2") item {
+                                    Text(if (state.time == 0L) "接続できません。アプリに同梱された一覧を表示中です。"
+                                        else "接続できません。前回の一覧を表示中です。",
+                                        color = colors.onSurfaceVariant,style = MaterialTheme.typography.bodySmall)
+                                }
+                                when {
+                                    item != null -> details(item,model,transfer,action,external)
+                                    key == "2" -> settings(model,state,notifications,external)
+                                    else -> {
+                                        val home = key == "0"
+                                        item("summary") {
+                                            Overview(state,busy,updates.size,home) { if (home) navigate(1) else model.refresh() }
+                                        }
+                                        if (home) item("search") {
+                                            AppSearch(query) { query = it }
+                                        }
+                                        if (home) item("filters") {
+                                            LiquidTabs(filter) { filter = it }
+                                        } else item {
+                                            Heading(if (updates.isEmpty()) "インストール済み" else "更新できるアプリ")
+                                        }
+                                        val baseRows = if (home) rows else updates.ifEmpty { sorted.filter { it.installed != null } }
+                                        val processing = sorted.find { it.app.applicationId == transfer?.id }
+                                        val visible = if (processing != null && (!home || processing in rows)) {
+                                            listOf(processing) + baseRows.filterNot { it.app.applicationId == processing.app.applicationId }
+                                        } else baseRows
+                                        if (visible.isEmpty() && home && query.isNotBlank()) item {
+                                            Column(Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                                Jelly(R.raw.j_search,size = 40)
+                                                Text("一致するアプリがありません",fontWeight = FontWeight.Bold)
+                                                TextButton(onClick = { query = ""; filter = 0 }) { Text("検索と絞り込みを解除") }
+                                            }
+                                        } else if (visible.isEmpty() && !busy) item {
+                                            EmptyApps(home,filter,state.rows.isEmpty(),state.offline) {
+                                                if (state.rows.isEmpty()) model.refresh()
+                                                else if (!home) navigate(0)
+                                                else filter = 0
                                             }
                                         }
-                                    }
-                                    if (tab == 0) item { Heading("すべてのアプリ") }
-                                    items(if (tab == 0) state.rows else updates,key = { it.app.applicationId }) { item ->
-                                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                            .clickable { select(item.app.applicationId) }.padding(vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                            Logo(item.app,54)
-                                            Column(Modifier.weight(1f)) {
-                                                Text(item.app.name,style = MaterialTheme.typography.titleMedium)
-                                                Text(version(item),color = colors.onSurfaceVariant,style = MaterialTheme.typography.bodySmall)
+                                        itemsIndexed(visible,key = { _,r -> r.app.applicationId }) { index,r ->
+                                            Box(Modifier.animateItem()) {
+                                                AppRow(r,transfer,action,{ select(r.app.applicationId) },index)
                                             }
-                                            PrimaryAction(item,transfer,action)
                                         }
-                                    }
-                                    if (tab == 1 && updates.isEmpty()) item {
-                                        TextButton(onClick = { navigate(0) }) { Text("すべてのアプリを見る") }
                                     }
                                 }
                             }
@@ -188,6 +190,76 @@ fun StoreUi(model: StoreModel, state: Snapshot, transfer: Transfer?, snackbar: S
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun Overview(state: Snapshot,busy: Boolean,count: Int,home: Boolean,click: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val installed = state.rows.count { it.installed != null }
+    val title = when {
+        busy -> "更新を確認中"
+        count > 0 -> "$count 件の更新があります"
+        state.offline -> "オフライン"
+        else -> "すべて最新です"
+    }
+    Surface(onClick = click,enabled = home || !busy,shape = RoundedCornerShape(28.dp),color = colors.surfaceContainer) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp,vertical = 22.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(56.dp),contentAlignment = Alignment.Center) {
+                val ratio by animateFloatAsState(if (installed == 0) 0f else (installed-count).toFloat()/installed,
+                    tween(550),label = "installed")
+                if (busy) CircularProgressIndicator(Modifier.fillMaxSize(),strokeWidth = 3.dp)
+                else CircularProgressIndicator(progress = { ratio },modifier = Modifier.fillMaxSize(),strokeWidth = 3.dp,
+                    color = if (count == 0 && !state.offline) colors.tertiary else colors.primary, trackColor = colors.outlineVariant)
+                AnimatedContent(when { busy -> R.raw.j_cloudsync; state.offline -> R.raw.j_package; count > 0 -> R.raw.j_download; else -> R.raw.j_check },
+                    label = "status") { Jelly(it,size = 30,active = true) }
+            }
+            Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                AnimatedContent(title,label = "summary") { Text(it,style = MaterialTheme.typography.titleMedium,fontWeight = FontWeight.Bold) }
+                if (!home) Text(if (state.time == 0L) "同梱カタログ"
+                    else "最終確認  " + DateFormat.getDateTimeInstance(3,3).format(Date(state.time)),
+                    color = colors.onSurfaceVariant,style = MaterialTheme.typography.bodySmall)
+            }
+            Jelly(if (home) R.raw.j_arrowright else R.raw.j_retry,if (home) "更新一覧" else "再確認",20,spin = busy && !home,tint = colors.onSurface)
+        }
+    }
+}
+
+@Composable
+private fun AppRow(row: Listing,transfer: Transfer?,action: (Listing,Release?) -> Unit,open: () -> Unit,index: Int) {
+    val colors = MaterialTheme.colorScheme
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) .975f else 1f,spring(.63f,540f),label = "row press")
+    val entrance = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { entrance.animateTo(1f,tween(260,index.coerceAtMost(5)*32)) }
+    BoxWithConstraints(Modifier.fillMaxWidth().graphicsLayer {
+        alpha = entrance.value
+        translationY = (1f-entrance.value)*16.dp.toPx()
+        scaleX = scale; scaleY = scale
+    }.clip(RoundedCornerShape(18.dp)).clickable(interactionSource = source,indication = ripple(),onClick = open)
+        .padding(vertical = 6.dp)) {
+        val stack = maxWidth < 310.dp || LocalDensity.current.fontScale > 1.22f
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                InstallMeter(row.app,transfer,56)
+                Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Heading(row.app.name)
+                    if (transfer?.id == row.app.applicationId) TransferInfo(transfer)
+                    else {
+                        row.latest?.let { release ->
+                            Text("更新日  " + release.publishedAt.take(10).replace('-', '/'),
+                                color = colors.onSurfaceVariant,style = MaterialTheme.typography.labelSmall)
+                        }
+                        Text(version(row),color = if (row.update) colors.tertiary else colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                if (!stack) PrimaryAction(row,transfer,action)
+            }
+            if (stack) Box(Modifier.padding(start = 70.dp,top = 4.dp)) { PrimaryAction(row,transfer,action) }
         }
     }
 }
@@ -204,9 +276,30 @@ fun Heading(title: String) {
 }
 
 @Composable
-fun PrimaryAction(row: Listing, transfer: Transfer?, action: (Listing, Release?) -> Unit) {
-    if (row.installed != null && !row.update) {
-        FilledTonalButton(onClick = { action(row,null) }) { Text("開く") }
-    } else Button(enabled = transfer == null && row.latest != null,onClick = { action(row,row.latest) },
-        contentPadding = PaddingValues(horizontal = 16.dp)) { Text(row.action) }
+fun PrimaryAction(row: Listing, transfer: Transfer?, action: (Listing, Release?) -> Unit, modifier: Modifier = Modifier) {
+    val opening = row.installed != null && !row.update
+    if (transfer != null && transfer.id == row.app.applicationId) {
+        TransferAction(transfer,modifier)
+        return
+    }
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) .91f else 1f,spring(.52f,650f),label = "press")
+    val colors = MaterialTheme.colorScheme
+    val background by animateColorAsState(if (opening) colors.surfaceContainerHigh else colors.primary,label = "button")
+    val foreground = if (opening) colors.onSurface else colors.onPrimary
+    Button(onClick = { action(row,if (opening) null else row.latest) },interactionSource = source,
+        modifier = modifier.scale(scale).heightIn(min = 48.dp).widthIn(min = 84.dp).animateContentSize(),
+        enabled = opening || (row.latest != null && transfer == null),
+        colors = ButtonDefaults.buttonColors(containerColor = background,contentColor = foreground,
+            disabledContainerColor = colors.surfaceContainer,disabledContentColor = colors.onSurfaceVariant),
+        contentPadding = PaddingValues(horizontal = 15.dp,vertical = 9.dp)) {
+        AnimatedContent(row.action,label = "action") { label ->
+            Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (label == "更新") Jelly(R.raw.j_download,size = 17,active = true,tint = foreground)
+                Text(label,
+                    fontSize = 13.sp,fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
 }
