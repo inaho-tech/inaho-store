@@ -81,7 +81,46 @@ internal fun updateKey(rows: List<Listing>) = rows.filter { it.update }
 internal fun shouldNotify(key: String, previous: String?, periodic: Boolean): Boolean =
     key.isNotEmpty() && (periodic || key != previous)
 
+internal fun availableIds(entries: List<Entry>, abis: Array<String>) = entries.filter {
+    it.latest(false)?.choose(abis) != null
+}.mapTo(mutableSetOf()) { it.applicationId }
+
+internal fun newListings(rows: List<Listing>, available: Set<String>, known: Set<String>?) =
+    rows.filter { known != null && it.installed == null &&
+        it.app.applicationId in available && it.app.applicationId !in known }
+
 object UpdateNotice {
+    private const val NEW_ID = 43
+
+    @Synchronized
+    fun newApps(ctx: Context, rows: List<Listing>, baseline: Set<String>?) {
+        val prefs = ctx.getSharedPreferences("store", Context.MODE_PRIVATE)
+        val known = prefs.getStringSet("knownApps",null) ?: baseline
+        val available = availableIds(rows.map { it.app }, Build.SUPPORTED_ABIS)
+        val added = newListings(rows, available, known)
+        // Remember removed apps too. Re-enabling notifications must not replay old announcements.
+        if (known == null || !prefs.contains("knownApps") || !known.containsAll(available))
+            prefs.edit().putStringSet("knownApps",known.orEmpty() + available).apply()
+        if (added.isEmpty() || !prefs.getBoolean("notify",false)) return
+        val manager = ctx.getSystemService(NotificationManager::class.java)
+        if (!manager.areNotificationsEnabled()) return
+        if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED) return
+        manager.createNotificationChannel(NotificationChannel("new_apps","新着アプリ",NotificationManager.IMPORTANCE_DEFAULT))
+        for ((entry) in added) {
+            val intent = Intent(ctx,MainActivity::class.java).setAction("newApp")
+                .setData(android.net.Uri.fromParts("inaho",entry.applicationId,null))
+                .putExtra("appId",entry.applicationId)
+            val open = PendingIntent.getActivity(ctx,2,intent,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val notice = Notification.Builder(ctx,"new_apps").setSmallIcon(R.drawable.ic_update)
+                .setContentTitle("${entry.name} が新しく登場")
+                .setContentText(entry.shortSummary.ifBlank { "タップしてアプリの詳細を見る" })
+                .setContentIntent(open).setAutoCancel(true).build()
+            try {
+                manager.notify(entry.applicationId,NEW_ID,notice)
+            } catch (_: SecurityException) { return }
+        }
+    }
     private const val ID = 42
     private const val LAST = "lastUpdateNotice"
 
@@ -95,7 +134,10 @@ object UpdateNotice {
 
     @Synchronized
     fun cancel(app: Store) {
-        app.getSystemService(NotificationManager::class.java).cancel(ID)
+        val manager = app.getSystemService(NotificationManager::class.java)
+        manager.cancel(ID)
+        if (!app.repo.prefs.getBoolean("notify",false))
+            manager.activeNotifications.filter { it.id == NEW_ID }.forEach { manager.cancel(it.tag,NEW_ID) }
         app.repo.prefs.edit().remove(LAST).apply()
     }
 

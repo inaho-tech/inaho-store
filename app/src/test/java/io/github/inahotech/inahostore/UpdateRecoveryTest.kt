@@ -4,6 +4,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class UpdateRecoveryTest {
+    @Test fun firstSyncIsSilentAndOnlyUnseenUninstalledAppsAreAnnounced() {
+        val rows = listOf(Listing(app,null,false))
+        val ids = availableIds(listOf(app),arrayOf("arm64-v8a"))
+        assertTrue(newListings(rows,ids,null).isEmpty())
+        assertEquals(rows,newListings(rows,ids,emptySet()))
+        assertTrue(newListings(rows,ids,ids).isEmpty())
+        assertTrue(newListings(listOf(Listing(app,"1.0",false)),ids,emptySet()).isEmpty())
+    }
+
+    @Test fun unpublishedBetaAndIncompatibleAppsWaitForStableCompatibleApk() {
+        val entries = listOf(app.copy(releases = emptyList()),
+            app.copy(releases = listOf(release.copy(prerelease = true))),
+            app.copy(releases = listOf(release.copy(apks = listOf(apk.copy(abi = "x86"))))))
+        assertTrue(availableIds(entries,arrayOf("arm64-v8a")).isEmpty())
+    }
+
     private val id = "io.github.inahotech.inahostore"
     private val apk = Apk("store.apk","https://example.com/store.apk","universal",100,"0".repeat(64))
     private val pending = InstallTarget(id,"Inaho Store","1.0.5",apk,true)

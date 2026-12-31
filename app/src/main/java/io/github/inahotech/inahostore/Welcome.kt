@@ -156,7 +156,7 @@ fun Welcome(snackbar: SnackbarHostState, allowInstalls: () -> Unit,
                                 "Android の設定で、この提供元からのインストールを許可してください。",
                                 canInstall,"設定を開く",allowInstalls)
                             PermissionCard(R.raw.j_bell,"インストールと更新の通知",
-                                "進捗や確認のお願いを表示します。定期的な更新通知は設定で切り替えられます。",
+                                "新着アプリや更新、インストールの進捗をお知らせします。新着と更新の通知は設定で切り替えられます。",
                                 canNotify,"通知をオンにする",enableNotifications)
                         }
                     }

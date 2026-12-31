@@ -23,10 +23,12 @@ class MainActivity : ComponentActivity() {
     private val model by viewModels<StoreModel>()
     private var enableOnReturn = false
     private val updates = MutableStateFlow(false)
+    private val newApp = MutableStateFlow<String?>(null)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         updates.value = intent.action == "updates"
+        if (intent.action == "newApp") newApp.value = intent.getStringExtra("appId")
         if (intent.action == "review") model.installs.review.value = true
     }
 
@@ -52,6 +54,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { it.remove() }
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         if (savedInstanceState == null) updates.value = intent.action == "updates"
+        if (savedInstanceState == null && intent.action == "newApp") newApp.value = intent.getStringExtra("appId")
         setContent {
             MaterialTheme(colorScheme = InahoBlack) {
                 Screen()
@@ -105,6 +108,9 @@ class MainActivity : ComponentActivity() {
                     launch(it)
                 }
             }
+        }
+        LaunchedEffect(Unit) {
+            newApp.filterNotNull().collect { selected = it; tab = 0; newApp.value = null }
         }
         LaunchedEffect(Unit) {
             updates.filter { it }.collect { selected = null; tab = 1; updates.value = false }

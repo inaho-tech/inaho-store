@@ -114,6 +114,11 @@ class Repository(private val ctx: Context) {
                     }
                 }
                 val fresh = parse(raw)
+                // On upgrade, compare with the last successful catalog even if WorkManager runs first.
+                val baseline = if (!prefs.contains("knownApps") && prefs.getBoolean("welcome_complete",false)) {
+                    val old = catalog ?: runCatching { parse(file.readFully().decodeToString()) }.getOrNull() ?: bundled
+                    availableIds(old.apps, android.os.Build.SUPPORTED_ABIS)
+                } else null
                 val stream = file.startWrite()
                 try {
                     stream.write(raw.encodeToByteArray())
@@ -125,6 +130,7 @@ class Repository(private val ctx: Context) {
                 if (manual) prefs.edit().putLong("manualCatalogAt",System.currentTimeMillis()).apply()
                 catalog = fresh
                 publish(false)
+                UpdateNotice.newApps(ctx, state.value.rows, baseline)
                 true
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
