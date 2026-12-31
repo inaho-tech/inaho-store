@@ -14,6 +14,37 @@ class AppOrderTest {
     }
     private val apps = listOf(row("beta",3),row("zeta",0),row("Alpha",2),row("Gamma",1))
 
+    @Test fun updatesKeepInstalledAppsInTheirOwnSortedSection() {
+        val rows = apps.map {
+            val app = it.app.copy(applicationId = it.app.name)
+            Listing(app,when (app.name) {
+                "Alpha" -> "0.0.0"
+                "Gamma" -> null
+                else -> sample.versionName
+            },false)
+        }
+        val sections = updateSections(rows,null)
+        assertEquals(listOf(rows[2]),sections.updates)
+        assertEquals(rows.take(2),sections.installed)
+        val installing = updateSections(rows,"Gamma")
+        assertEquals(listOf(rows[3]),installing.inProgress)
+        assertEquals(sections.installed,installing.installed)
+        assertEquals(sections.updates,installing.updates)
+    }
+
+    @Test fun activeUpdateIsPinnedOnceAndMovesBackAfterCompletion() {
+        val rows = apps.filter { it.latest != null }.map {
+            Listing(it.app.copy(applicationId = it.app.name),"0.0.0",false)
+        }
+        val active = updateSections(rows,"Gamma")
+        assertEquals(listOf(rows.last()) + rows.dropLast(1),active.updates)
+        assertTrue(active.inProgress.isEmpty() && active.installed.isEmpty())
+        val completed = rows.map { it.copy(installed = sample.versionName) }
+        val done = updateSections(completed,null)
+        assertTrue(done.updates.isEmpty())
+        assertEquals(completed,done.installed)
+    }
+
     @Test fun defaultOrderAndRestoration() {
         assertEquals(AppOrder.NEWEST,AppOrder.restore(null))
         assertEquals(AppOrder.NEWEST,AppOrder.restore("obsolete"))

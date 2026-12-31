@@ -53,6 +53,19 @@ fun compareVersions(left: String, right: String): Int {
     return pre.size.compareTo(other.size)
 }
 
+internal data class UpdateSections(
+    val inProgress: List<Listing>,
+    val updates: List<Listing>,
+    val installed: List<Listing>
+)
+
+internal fun updateSections(sorted: List<Listing>, activeId: String?): UpdateSections {
+    val active = sorted.filter { it.app.applicationId == activeId }
+    val others = sorted.filter { it.installed != null && it.app.applicationId != activeId }
+    val (updates, installed) = others.partition { it.update }
+    return UpdateSections(active.filterNot { it.update }, active.filter { it.update } + updates, installed)
+}
+
 data class Listing(val app: Entry, val installed: String?, val beta: Boolean) {
     val latest = app.latest(beta)
     val update = installed != null && latest != null && compareVersions(latest.versionName, installed) > 0

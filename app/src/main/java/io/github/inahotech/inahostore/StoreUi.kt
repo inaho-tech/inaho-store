@@ -62,7 +62,8 @@ fun StoreUi(model: StoreModel, state: Snapshot, transfer: Transfer?, snackbar: S
     val labels = listOf("ホーム","更新","設定")
     val order by model.order.collectAsStateWithLifecycle()
     val sorted = remember(state.rows,order) { order.arrange(state.rows) }
-    val updates = sorted.filter { it.update }
+    val sections = remember(sorted,transfer?.id) { updateSections(sorted,transfer?.id) }
+    val updates = sections.updates
     val queue by model.installs.batch.collectAsStateWithLifecycle()
     val storeId = LocalContext.current.packageName
     val eligible = remember(sorted,storeId) { updateTargets(sorted,Build.SUPPORTED_ABIS,storeId) }
@@ -160,36 +161,46 @@ fun StoreUi(model: StoreModel, state: Snapshot, transfer: Transfer?, snackbar: S
                                         }
                                         if (home) item("filters") {
                                             LiquidTabs(filter) { filter = it }
-                                        } else item {
-                                            Heading(if (updates.isEmpty()) "インストール済み" else "更新できるアプリ")
+                                        }
+                                        fun LazyListScope.appRows(entries: List<Listing>) {
+                                            itemsIndexed(entries,key = { _,r -> r.app.applicationId }) { index,r ->
+                                                Box(Modifier.animateItem()) {
+                                                    AppRow(r,transfer,action,{ select(r.app.applicationId) },index,
+                                                        queue?.remaining?.any { it.id == r.app.applicationId } == true)
+                                                }
+                                            }
+                                        }
+                                        if (!home) {
+                                            appRows(sections.inProgress)
+                                            if (updates.isNotEmpty()) item("updates-heading") { Heading("更新できるアプリ") }
                                         }
                                         if (!home && (queue != null || eligible.isNotEmpty())) item("batch") {
                                             BatchControls(queue,eligible.size,updates.size,transfer == null && !busy,
                                                 updateAll,model.installs::stopBatch)
                                         }
-                                        val baseRows = if (home) rows else updates.ifEmpty { sorted.filter { it.installed != null } }
-                                        val processing = sorted.find { it.app.applicationId == transfer?.id }
-                                        val visible = if (processing != null && (!home || processing in rows)) {
-                                            listOf(processing) + baseRows.filterNot { it.app.applicationId == processing.app.applicationId }
-                                        } else baseRows
-                                        if (visible.isEmpty() && home && query.isNotBlank()) item {
+                                        val empty = if (home) rows.isEmpty() else
+                                            sections.inProgress.isEmpty() && updates.isEmpty() && sections.installed.isEmpty()
+                                        if (empty && home && query.isNotBlank()) item {
                                             Column(Modifier.fillMaxWidth().padding(vertical = 24.dp),
                                                 horizontalAlignment = Alignment.CenterHorizontally) {
                                                 Jelly(R.raw.j_search,size = 40)
                                                 Text("一致するアプリがありません",fontWeight = FontWeight.Bold)
                                                 TextButton(onClick = { query = ""; filter = 0 }) { Text("検索と絞り込みを解除") }
                                             }
-                                        } else if (visible.isEmpty() && !busy) item {
+                                        } else if (empty && !busy) item {
                                             EmptyApps(home,filter,state.rows.isEmpty(),state.offline) {
                                                 if (state.rows.isEmpty()) model.refresh()
                                                 else if (!home) navigate(0)
                                                 else filter = 0
                                             }
                                         }
-                                        itemsIndexed(visible,key = { _,r -> r.app.applicationId }) { index,r ->
-                                            Box(Modifier.animateItem()) {
-                                                AppRow(r,transfer,action,{ select(r.app.applicationId) },index,
-                                                    queue?.remaining?.any { it.id == r.app.applicationId } == true)
+                                        if (home) {
+                                            appRows(rows.sortedByDescending { it.app.applicationId == transfer?.id })
+                                        } else {
+                                            appRows(updates)
+                                            if (sections.installed.isNotEmpty()) {
+                                                item("installed-heading") { Heading("インストール済み") }
+                                                appRows(sections.installed)
                                             }
                                         }
                                     }
