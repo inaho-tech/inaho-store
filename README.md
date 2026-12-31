@@ -2,7 +2,10 @@
 
 Inaho Tech の Android アプリを GitHub Releases から配布する個人用ストア。
 端末は [静的カタログ](https://raw.githubusercontent.com/inaho-tech/inaho-store/main/catalog.json) を
-公開時は 1 回の GET で取得する。画像と APK は必要なときに個別に取得する。APK に GitHub トークンは含めない。
+通常は 1 回の GET で取得する。手動再読み込み時とその後 5 分以内の自動確認では、先に GitHub の公開 Atom フィードで
+catalog.json の最新コミットを確認し、そのコミットを指定して静的 JSON を取得する。ブランチのキャッシュを避けるため計 2 回の GET を行う。
+GitHub Actions がカタログを更新する前のリリースは表示できない。通信や検証に失敗した場合は保存済みの一覧を残す。
+画像と APK は必要なときに個別に取得する。APK に GitHub トークンは含めない。
 
 ## Android 版
 

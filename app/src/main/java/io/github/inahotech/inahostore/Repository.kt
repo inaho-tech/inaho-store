@@ -18,15 +18,28 @@ import java.io.File
 
 const val CATALOG_URL = "https://raw.githubusercontent.com/inaho-tech/inaho-store/main/catalog.json"
 
-internal fun catalogRequest(manual: Boolean): Request {
-    val builder = Request.Builder().url(CATALOG_URL)
-    if (manual) {
-        // A unique cache key also bypasses shared caches that ignore request headers.
-        builder.url("$CATALOG_URL?refresh=${java.util.UUID.randomUUID()}")
-            .header("Cache-Control","no-cache, no-store")
-    }
-    return builder.build()
+private const val HISTORY_URL = "https://github.com/inaho-tech/inaho-store/commits/main/catalog.json.atom"
+private val revisionPattern = Regex("""<entry>\s*<id>tag:github\.com,2008:Grit::Commit/([0-9a-f]{40})</id>""")
+
+// GitHub's raw CDN can ignore both query strings and Cache-Control on branch URLs.
+// Only accept the first entry and construct the raw URL locally, never from a feed link.
+internal fun catalogRevision(atom: String): String {
+    val first = atom.substringBefore("</entry>")
+    return requireNotNull(revisionPattern.find(first)?.groupValues?.get(1)) { "カタログの版を確認できません" }
 }
+
+internal fun fetchCatalog(pinned: Boolean, get: (Request) -> String): String {
+    if (!pinned) return get(Request.Builder().url(CATALOG_URL).build())
+    fun request(url: String) = Request.Builder().url(url)
+        .header("Cache-Control","no-cache, no-store, max-age=0").build()
+    val revision = catalogRevision(get(request(HISTORY_URL)))
+    return get(request(CATALOG_URL.replace("/main/","/$revision/")))
+}
+
+// A startup check immediately after a manual refresh must not roll back to
+// the branch copy still served during GitHub's five-minute cache window.
+internal fun needsRevision(manual: Boolean, lastManual: Long, now: Long): Boolean =
+    manual || (lastManual > 0 && now - lastManual in 0L..300_000L)
 
 class Store : Application(), ImageLoaderFactory {
     val repo by lazy { Repository(this) }
@@ -93,10 +106,12 @@ class Repository(private val ctx: Context) {
     suspend fun refresh(manual: Boolean = false) = withContext(Dispatchers.IO) {
         mutex.withLock {
             try {
-                val response = client.newCall(catalogRequest(manual)).execute()
-                val raw = response.use {
-                    check(it.isSuccessful)
-                    it.body.string()
+                val pinned = needsRevision(manual,prefs.getLong("manualCatalogAt",0L),System.currentTimeMillis())
+                val raw = fetchCatalog(pinned) { request ->
+                    client.newCall(request).execute().use { response ->
+                        check(response.isSuccessful)
+                        response.body.string()
+                    }
                 }
                 val fresh = parse(raw)
                 val stream = file.startWrite()
@@ -107,6 +122,7 @@ class Repository(private val ctx: Context) {
                     file.failWrite(stream)
                     throw e
                 }
+                if (manual) prefs.edit().putLong("manualCatalogAt",System.currentTimeMillis()).apply()
                 catalog = fresh
                 publish(false)
                 true
