@@ -449,9 +449,26 @@
       "iconUrl": null,
       "screenshots": [],
       "allowPrerelease": true,
-      "latestStableTag": "v1.0.9",
+      "latestStableTag": "v1.0.10",
       "latestPrereleaseTag": null,
       "releases": [
+        {
+          "tag": "v1.0.10",
+          "versionName": "1.0.10",
+          "prerelease": false,
+          "publishedAt": "2026-12-31T01:10:29Z",
+          "notesMarkdown": "## 修正内容\n- 手動で再読み込みしても古いカタログが表示される問題を修正しました。GitHub の公開フィードでカタログの最新コミットを確認し、その版を直接取得します。\n- 手動更新後の5分間は自動チェックにも同じ方法を使い、アプリを開き直したときに古い一覧に戻るのを防ぎます。\n\n各アプリの新しいリリースは、GitHub Actions がカタログに反映した後に表示されます。通信や検証に失敗した場合は、前回の一覧を保持します。\n\n## インストール\nAndroid 8.0 以降に対応しています。下の InahoStore-1.0.10.apk をインストールしてください。旧版からの更新はアンインストール不要です。\n\nSHA-256: 854fbb650dedcd4be044043654687ca34ed3fa482c1d1aed242a74ca63893925",
+          "apks": [
+            {
+              "name": "InahoStore-1.0.10.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/inaho-store/releases/download/v1.0.10/InahoStore-1.0.10.apk",
+              "sizeBytes": 10422070,
+              "sha256": "854fbb650dedcd4be044043654687ca34ed3fa482c1d1aed242a74ca63893925",
+              "assetId": 975139052
+            }
+          ]
+        },
         {
           "tag": "v1.0.9",
           "versionName": "1.0.9",
@@ -517,23 +534,6 @@
               "sizeBytes": 10399930,
               "sha256": "705d03584af975ec7e7c97fba716daf9f02518792c06d019162f3a6fa0443d8e",
               "assetId": 971842844
-            }
-          ]
-        },
-        {
-          "tag": "v1.0.5",
-          "versionName": "1.0.5",
-          "prerelease": false,
-          "publishedAt": "2026-12-30T13:16:10Z",
-          "notesMarkdown": "## 主な変更\n- アプリ名や説明から検索できるようになりました。更新日とアプリ名で並び替え、詳細画面から GitHub リンクをコピーできます。\n- ダウンロードの進捗をアプリごとに表示します。検証後はストア内でインストールを確認でき、Android の確認をキャンセルしても再ダウンロードせずに再試行できます。\n- スクリーンショットを左右にスワイプして閲覧できます。\n- アイコン、初回案内、設定、ナビゲーションを刷新しました。検索や並び替えに Made of Jelly のアニメーションを採用し、起動画面を少し長く表示します。\n- オープンソースライセンスに CommonMark の著作権表示と利用条件を追加しました。\n\n## インストール\nAndroid 8.0 以降に対応しています。下の InahoStore-1.0.5.apk をインストールしてください。旧版からの更新はアンインストール不要です。\n\nSHA-256: 4928d9545e42cbe27bf0a8544a4b392416f9a8718f9ddd3344ef190078b68c04",
-          "apks": [
-            {
-              "name": "InahoStore-1.0.5.apk",
-              "abi": "universal",
-              "url": "https://github.com/inaho-tech/inaho-store/releases/download/v1.0.5/InahoStore-1.0.5.apk",
-              "sizeBytes": 10382994,
-              "sha256": "4928d9545e42cbe27bf0a8544a4b392416f9a8718f9ddd3344ef190078b68c04",
-              "assetId": 971799944
             }
           ]
         }
