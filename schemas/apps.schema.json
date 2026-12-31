@@ -21,6 +21,8 @@
           "applicationId",
           "name",
           "summary",
+          "features",
+          "disclaimer",
           "iconUrl",
           "screenshots",
           "allowPrerelease",
@@ -40,7 +42,23 @@
             "type": "string",
             "minLength": 1
           },
+          "shortSummary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 36,
+            "pattern": "^[^\\r\\n]+$"
+          },
           "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "features": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "disclaimer": {
             "type": "string",
             "minLength": 1
           },

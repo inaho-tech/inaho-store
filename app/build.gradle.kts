@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.inahotech.inahostore"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.0.7"
+        versionCode = 9
+        versionName = "1.0.8"
     }
     val passwordFile = rootProject.file(".local/signing.txt")
     if (passwordFile.exists()) {

@@ -24,7 +24,7 @@ private fun String.normalized() = Normalizer.normalize(this, Normalizer.Form.NFK
 
 fun Entry.matchesSearch(query: String): Boolean {
     if (query.isBlank()) return true
-    val text = "$name $summary $applicationId $repository".normalized()
+    val text = "$name $shortSummary $summary ${features.joinToString(" ")} $applicationId $repository".normalized()
     return query.normalized().trim().split(Regex("\\s+")).all { it in text }
 }
 

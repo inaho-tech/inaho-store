@@ -6,7 +6,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class Entry(
     val applicationId: String, val name: String, val repository: String, val summary: String,
     val iconUrl: String?, val screenshots: List<String>, val allowPrerelease: Boolean,
-    val latestStableTag: String?, val latestPrereleaseTag: String?, val releases: List<Release>
+    val latestStableTag: String?, val latestPrereleaseTag: String?, val releases: List<Release>,
+    val features: List<String> = emptyList(), val disclaimer: String = "",
+    val shortSummary: String = ""
 ) {
     fun latest(beta: Boolean): Release? = releases
         .filter { !it.prerelease || (beta && allowPrerelease) }

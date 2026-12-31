@@ -115,10 +115,15 @@ private fun PlayJelly(icon: Int, clip: Clip, active: Boolean, tint: Color?, desc
     val paint = remember { Paint(Paint.ANTI_ALIAS_FLAG) }
     LaunchedEffect(active) {
         val last = clip.frames.lastIndex
-        if (!latched && active) {
-            frame.snapTo(0f)
-            frame.animateTo(last.toFloat(),tween(last*1000/clip.fps,easing = LinearEasing))
-        } else if (latched) {
+        if (!latched) {
+            // A new effect cancels the old animation at its current frame. Finish
+            // the one-shot motion even if focus or tab selection changed mid-play.
+            if (active) frame.snapTo(0f)
+            if (active || frame.value > 0f) {
+                val remaining = (last-frame.value)*1000/clip.fps
+                frame.animateTo(last.toFloat(),tween(remaining.roundToInt(),easing = LinearEasing))
+            }
+        } else {
             // Reverse from the current pose if a second tap interrupts playback.
             val target = when {
                 active -> clip.split

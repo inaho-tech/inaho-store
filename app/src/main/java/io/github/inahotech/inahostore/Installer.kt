@@ -49,12 +49,56 @@ class Installer(private val store: Store) {
     val confirmation = MutableStateFlow<Intent?>(null)
     val review = MutableStateFlow(false)
 
+    val batch = MutableStateFlow(prefs.getString("batch",null)?.let {
+        runCatching { Json.decodeFromString<UpdateBatch>(it) }.getOrNull()
+    }?.takeIf { it.index in it.targets.indices })
+
+    private fun saveBatch(value: UpdateBatch?) {
+        batch.value = value
+        prefs.edit().putString("batch",value?.let { Json.encodeToString(it) }).apply()
+    }
+
+    fun stopBatch() = saveBatch(null)
+
+    fun startBatch(rows: List<Listing>) {
+        if (active.value != null || batch.value != null) return
+        val targets = updateTargets(rows,Build.SUPPORTED_ABIS,store.packageName)
+        if (targets.isEmpty()) {
+            message.value = "この端末で更新できるアプリがありません"
+            return
+        }
+        saveBatch(UpdateBatch(targets))
+        resumeBatch()
+    }
+
+    private fun stillRequired(target: InstallTarget): Boolean {
+        val installed = try {
+            pm.getPackageInfo(target.id,0).versionName ?: "0"
+        } catch (_: PackageManager.NameNotFoundException) { return false }
+        return compareVersions(target.version,installed) > 0
+    }
+
+    fun resumeBatch() {
+        if (active.value != null) return
+        while (true) {
+            val queue = batch.value ?: return
+            if (stillRequired(queue.current)) {
+                begin(queue.current,false)
+                return
+            }
+            saveBatch(queue.next())
+        }
+    }
+
     init {
         val saved = prefs.getString("verified",null)
         val target = saved?.let { runCatching { Json.decodeFromString<InstallTarget>(it) }.getOrNull() }
         // Package replacement can kill our process before InstallResult runs.
         // Reconcile the old verified record before restoring any session or prompt.
-        if (target != null && completed(target)) {
+        if (target != null && batch.value?.current == target && !stillRequired(target)) {
+            clear()
+            saveBatch(batch.value?.next())
+        } else if (target != null && completed(target)) {
             clear()
         } else if (target != null && file.isFile) {
             val session = prefs.getInt("session",-1)
@@ -81,6 +125,7 @@ class Installer(private val store: Store) {
 
     fun cancel() {
         if (active.value?.phase == Phase.DOWNLOADING) {
+            stopBatch()
             job?.cancel()
             call?.cancel()
         }
@@ -96,7 +141,10 @@ class Installer(private val store: Store) {
     }
 
     fun discard() {
-        if (active.value?.phase == Phase.READY) clear()
+        if (active.value?.phase == Phase.READY) {
+            stopBatch()
+            clear()
+        }
     }
 
     private fun ready(target: InstallTarget) {
@@ -107,7 +155,7 @@ class Installer(private val store: Store) {
     }
 
     fun start(entry: Entry, release: Release) {
-        if (active.value != null) return
+        if (active.value != null || batch.value != null) return
         val apk = release.choose(Build.SUPPORTED_ABIS)
         if (apk == null) {
             message.value = "この端末に対応する APK がありません"
@@ -121,6 +169,7 @@ class Installer(private val store: Store) {
     fun approve() {
         val ready = active.value?.takeIf { it.phase == Phase.READY } ?: return
         review.value = false
+        batch.value?.takeIf { it.current == ready.target }?.let { saveBatch(it.copy(approved = true)) }
         begin(ready.target,true)
     }
 
@@ -130,7 +179,14 @@ class Installer(private val store: Store) {
             store.startForegroundService(Intent(store,InstallService::class.java)
                 .putExtra("target",Json.encodeToString(target)).putExtra("approved",approved))
         } catch (_: RuntimeException) {
-            if (approved) ready(target) else active.value = null
+            if (approved) {
+                stopBatch()
+                ready(target)
+            } else {
+                active.value = null
+                if (visible) stopBatch()
+                else if (batch.value != null) InstallNotice.result(store,target.name,"ストアを開いて一括更新を再開してください")
+            }
             message.value = "画面を開いたまま再試行してください"
         }
     }
@@ -160,7 +216,11 @@ class Installer(private val store: Store) {
                     }
                     verify(target.id,file)
                     ensureActive()
-                    if (approved) {
+                    val queued = batch.value?.takeIf { it.current == target }
+                    if (queued != null) check(stillRequired(target)) { "更新対象が変更されました" }
+                    if (approved || queued?.authorizes(target) == true) {
+                        // Keep the exact target recoverable if Android interrupts a batch.
+                        if (!approved) check(prefs.edit().putString("verified",Json.encodeToString(target)).commit())
                         verified = true
                         active.value = Transfer(target,Phase.INSTALLING)
                         commit(target.id,target.name,file)
@@ -168,9 +228,10 @@ class Installer(private val store: Store) {
                         check(prefs.edit().putString("verified",Json.encodeToString(target)).commit())
                     }
                 }
-                if (!approved) ready(target)
+                if (!verified) ready(target)
             } catch (e: Exception) {
                 val text = if (!isActive) "キャンセルしました" else e.message ?: "インストールに失敗しました"
+                stopBatch()
                 if (verified) ready(target) else clear()
                 message.value = text
                 if (!visible && isActive && !verified) InstallNotice.result(store,target.name,text)
@@ -283,18 +344,24 @@ class Installer(private val store: Store) {
         InstallNotice.dismiss(store)
         confirmation.value = null
         val target = active.value?.target
+        val queue = batch.value
+        if (queue != null) {
+            saveBatch(if (status == PackageInstaller.STATUS_SUCCESS && queue.current == target) queue.next() else null)
+        }
         if (status == PackageInstaller.STATUS_FAILURE_ABORTED && target != null && file.isFile) {
             ready(target)
             return
         }
         clear()
+        if (batch.value != null) resumeBatch()
         message.value = when (status) {
-            PackageInstaller.STATUS_SUCCESS -> "インストールしました"
+            PackageInstaller.STATUS_SUCCESS -> if (queue == null) "インストールしました" else if (queue.remaining.isEmpty())
+                "一括更新が完了しました" else "$name を更新しました"
             PackageInstaller.STATUS_FAILURE_ABORTED -> "インストールを中止しました"
             PackageInstaller.STATUS_FAILURE_STORAGE -> "空き容量が不足しています"
             else -> "インストール失敗（$status）" + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
         }
-        if (!visible) InstallNotice.result(store,name,message.value.orEmpty())
+        if (!visible && batch.value == null) InstallNotice.result(store,name,message.value.orEmpty())
         scope.launch {
             store.repo.scan()
             UpdateNotice.sync(store,automatic = false)

@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         model.installs.visible = true
         model.installs.reconcileSelfUpdate()
+        model.installs.resumeBatch()
         model.scan()
         val allowed = getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()
         if (enableOnReturn && allowed) model.notifyUpdates(true)
@@ -67,6 +68,7 @@ class MainActivity : ComponentActivity() {
         val snackbar = remember { SnackbarHostState() }
         var tab by rememberSaveable { mutableIntStateOf(0) }
         var selected by rememberSaveable { mutableStateOf<String?>(null) }
+        var bulk by rememberSaveable { mutableStateOf(false) }
         var pending by rememberSaveable { mutableStateOf<String?>(null) }
         var tag by rememberSaveable { mutableStateOf<String?>(null) }
         var ask by rememberSaveable { mutableStateOf(false) }
@@ -77,6 +79,11 @@ class MainActivity : ComponentActivity() {
             runCatching { startActivity(intent) }.onFailure { show("対応するアプリがありません") }
         }
         fun install() {
+            if (bulk) {
+                bulk = false
+                activity.startBatch(model.order.value.arrange(model.snapshot.value.rows))
+                return
+            }
             val app = model.snapshot.value.rows.find { it.app.applicationId == pending }?.app
             val release = app?.releases?.find { it.tag == tag }
             if (app != null && release != null) activity.start(app, release)
@@ -136,10 +143,12 @@ class MainActivity : ComponentActivity() {
             return
         }
         val review by activity.review.collectAsStateWithLifecycle()
+        val queue by activity.batch.collectAsStateWithLifecycle()
         val ready = transfer?.takeIf { it.phase == Phase.READY }
         if (review && ready != null) {
             LaunchedEffect(ready) { InstallNotice.dismiss(this@MainActivity) }
             ReviewInstall(ready.target,state.rows.find { it.app.applicationId == ready.id }?.app,
+                batch = queue?.takeIf { it.current == ready.target },
                 approve = {
                     if (packageManager.canRequestPackageInstalls()) activity.approve()
                     else launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:$packageName")))
@@ -150,7 +159,12 @@ class MainActivity : ComponentActivity() {
         StoreUi(model, state, transfer, snackbar, tab, row,
             navigate = { tab = it; selected = null },
             select = { selected = it },
+            updateAll = {
+                bulk = true
+                if (packageManager.canRequestPackageInstalls()) install() else ask = true
+            },
             action = { item, release ->
+                bulk = false
                 val id = item.app.applicationId
                 if (release == null) {
                     if (id == packageName) { selected = null; tab = 0 }

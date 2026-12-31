@@ -59,13 +59,25 @@ class Repository(private val ctx: Context) {
         }
     }
 
+    private val bundled by lazy {
+        ctx.assets.open("catalog.json").bufferedReader().use { parse(it.readText()) }
+    }
+
     private fun publish(offline: Boolean) {
         val rows = catalog?.apps.orEmpty().map { entry ->
             val id = entry.applicationId
             val installed = try {
                 ctx.packageManager.getPackageInfo(id, 0).versionName ?: "0"
             } catch (_: PackageManager.NameNotFoundException) { null }
-            Listing(entry, installed, prefs.getBoolean("beta:$id", false))
+            // Older cached or published catalogs may predate the detailed descriptions.
+            val info = bundled.apps.find { it.applicationId == id }
+            val app = entry.copy(
+                shortSummary = entry.shortSummary.ifBlank { info?.shortSummary.orEmpty() },
+                summary = if (entry.features.isEmpty() && info != null) info.summary else entry.summary,
+                features = entry.features.ifEmpty { info?.features.orEmpty() },
+                disclaimer = entry.disclaimer.ifBlank { info?.disclaimer.orEmpty() }
+            )
+            Listing(app, installed, prefs.getBoolean("beta:$id", false))
         }
         state.value = Snapshot(rows, file.baseFile.lastModified(), offline)
     }
@@ -73,7 +85,7 @@ class Repository(private val ctx: Context) {
     suspend fun scan() = withContext(Dispatchers.IO) {
         mutex.withLock {
             if (catalog == null) catalog = runCatching { parse(file.readFully().decodeToString()) }.getOrNull()
-                ?: ctx.assets.open("catalog.json").bufferedReader().use { parse(it.readText()) }
+                ?: bundled
             publish(state.value.offline)
         }
     }

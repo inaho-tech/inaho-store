@@ -56,13 +56,16 @@ fun DestinationIcon(i: Int, active: Boolean, count: Int) {
 @Composable
 fun StoreUi(model: StoreModel, state: Snapshot, transfer: Transfer?, snackbar: SnackbarHostState,
     tab: Int, detail: Listing?, navigate: (Int) -> Unit, select: (String?) -> Unit,
-    action: (Listing,Release?) -> Unit, notifications: (Boolean) -> Unit, external: (String) -> Unit) {
+    updateAll: () -> Unit, action: (Listing,Release?) -> Unit, notifications: (Boolean) -> Unit, external: (String) -> Unit) {
     val busy by model.busy.collectAsStateWithLifecycle()
 
     val labels = listOf("ホーム","更新","設定")
     val order by model.order.collectAsStateWithLifecycle()
     val sorted = remember(state.rows,order) { order.arrange(state.rows) }
     val updates = sorted.filter { it.update }
+    val queue by model.installs.batch.collectAsStateWithLifecycle()
+    val storeId = LocalContext.current.packageName
+    val eligible = remember(sorted,storeId) { updateTargets(sorted,Build.SUPPORTED_ABIS,storeId) }
     val colors = MaterialTheme.colorScheme
     val saved = rememberSaveableStateHolder()
     val page = detail?.app?.applicationId ?: tab.toString()
@@ -160,6 +163,10 @@ fun StoreUi(model: StoreModel, state: Snapshot, transfer: Transfer?, snackbar: S
                                         } else item {
                                             Heading(if (updates.isEmpty()) "インストール済み" else "更新できるアプリ")
                                         }
+                                        if (!home && (queue != null || eligible.isNotEmpty())) item("batch") {
+                                            BatchControls(queue,eligible.size,updates.size,transfer == null && !busy,
+                                                updateAll,model.installs::stopBatch)
+                                        }
                                         val baseRows = if (home) rows else updates.ifEmpty { sorted.filter { it.installed != null } }
                                         val processing = sorted.find { it.app.applicationId == transfer?.id }
                                         val visible = if (processing != null && (!home || processing in rows)) {
@@ -181,7 +188,8 @@ fun StoreUi(model: StoreModel, state: Snapshot, transfer: Transfer?, snackbar: S
                                         }
                                         itemsIndexed(visible,key = { _,r -> r.app.applicationId }) { index,r ->
                                             Box(Modifier.animateItem()) {
-                                                AppRow(r,transfer,action,{ select(r.app.applicationId) },index)
+                                                AppRow(r,transfer,action,{ select(r.app.applicationId) },index,
+                                                    queue?.remaining?.any { it.id == r.app.applicationId } == true)
                                             }
                                         }
                                     }
@@ -229,7 +237,7 @@ private fun Overview(state: Snapshot,busy: Boolean,count: Int,home: Boolean,clic
 }
 
 @Composable
-private fun AppRow(row: Listing,transfer: Transfer?,action: (Listing,Release?) -> Unit,open: () -> Unit,index: Int) {
+private fun AppRow(row: Listing,transfer: Transfer?,action: (Listing,Release?) -> Unit,open: () -> Unit,index: Int,queued: Boolean) {
     val colors = MaterialTheme.colorScheme
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -267,17 +275,24 @@ private fun AppRow(row: Listing,transfer: Transfer?,action: (Listing,Release?) -
             Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(row.app.name,style = MaterialTheme.typography.titleMedium,fontWeight = FontWeight.Bold,
                     maxLines = 2,overflow = TextOverflow.Ellipsis)
+                Text(row.app.shortSummary.ifBlank { row.app.summary.lineSequence().first() },
+                    style = MaterialTheme.typography.bodySmall,color = colors.onSurfaceVariant,
+                    maxLines = 1,overflow = TextOverflow.Ellipsis)
                 if (current != null) TransferInfo(current)
                 else {
-                    row.latest?.let { release ->
-                        Text("更新日  " + release.publishedAt.take(10).replace('-', '/'),
-                            color = colors.onSurfaceVariant,style = MaterialTheme.typography.labelSmall)
-                    }
-                    Text(version(row),color = if (row.update) colors.tertiary else colors.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall)
+                    val date = row.latest?.publishedAt?.take(10)?.replace('-', '/')
+                    val metadata = if (!tight && date != null && !row.update && row.installed == null)
+                        "${version(row)}  ·  $date" else version(row)
+                    Text(metadata,color = if (row.update) colors.tertiary else colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall)
                 }
             }
-            PrimaryAction(row,transfer,action,Modifier.widthIn(max = budget),iconOnly)
+            if (queued) {
+                Row(Modifier.widthIn(max = budget),verticalAlignment = Alignment.CenterVertically) {
+                    Jelly(R.raw.j_clock,"更新待ち",20)
+                    if (!iconOnly) Text(" 更新待ち",style = MaterialTheme.typography.labelMedium)
+                }
+            } else PrimaryAction(row,transfer,action,Modifier.widthIn(max = budget),iconOnly)
         }
     }
 }

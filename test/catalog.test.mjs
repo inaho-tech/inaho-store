@@ -4,6 +4,29 @@ import { readFileSync } from 'node:fs'
 import { generate, apkInfo } from '../scripts/catalog.mjs'
 
 const config = JSON.parse(readFileSync('apps.json'))
+test('notices retain account, payment, liability and rights-holder information', async () => {
+  const catalog = await generate(config, async () => [])
+  const notices = Object.fromEntries(catalog.apps.map(app => [app.name, app.disclaimer]))
+  for (const heading of ['非公式アプリについて', 'アカウントと利用規約', '投稿の保存と利用', '支援と決済', '動作と責任の範囲']) {
+    assert.ok(notices.PipiBox.includes(heading))
+  }
+  assert.match(notices.PipiBox, /削除しても支援は解約されません/)
+  assert.match(notices.PipiBox, /故意・重過失.*免除・制限するものではありません/)
+  assert.match(notices.TunerYou, /適用される法律/)
+  assert.ok(notices.TunerYou.includes('https://github.com/inaho-tech/TunerYou/issues'))
+  assert.match(notices['Kosen+'], /Microsoftアカウントのパスワード/)
+})
+test('all app descriptions survive catalog generation', async () => {
+  const catalog = await generate(config, async () => [])
+  for (const [i, entry] of catalog.apps.entries()) {
+    assert.equal(entry.summary, config.apps[i].summary)
+    assert.equal(entry.shortSummary, config.apps[i].shortSummary)
+    assert.ok(entry.shortSummary?.trim() && !/[\r\n]/.test(entry.shortSummary))
+    assert.deepEqual(entry.features, config.apps[i].features)
+    assert.equal(entry.disclaimer, config.apps[i].disclaimer)
+    assert.ok(entry.features.length && entry.disclaimer.trim())
+  }
+})
 const app = config.apps.find(a => a.name === 'PipiBox')
 const asset = name => ({
   name, id: 123, state: 'uploaded', size: 3, digest: 'sha256:' + 'a'.repeat(64),

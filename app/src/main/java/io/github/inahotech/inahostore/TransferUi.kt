@@ -116,7 +116,24 @@ fun TransferAction(transfer: Transfer,modifier: Modifier,iconOnly: Boolean) {
 }
 
 @Composable
-fun ReviewInstall(target: InstallTarget,entry: Entry?,approve: () -> Unit,later: () -> Unit,discard: () -> Unit) {
+fun BatchControls(queue: UpdateBatch?,count: Int,total: Int,enabled: Boolean,start: () -> Unit,stop: () -> Unit) {
+    if (queue == null) {
+        Button(onClick = start,enabled = enabled,modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Jelly(R.raw.j_download,size = 20,tint = LocalContentColor.current)
+            Spacer(Modifier.width(8.dp))
+            Text(if (count == total) "すべて更新（${count}件）" else "対応アプリを更新（${count}件）")
+        }
+    } else {
+        Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically) {
+            Text("一括更新  ${queue.index+1} / ${queue.targets.size}",Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall)
+            if (queue.remaining.isNotEmpty()) TextButton(onClick = stop) { Text("残りを中止") }
+        }
+    }
+}
+
+@Composable
+fun ReviewInstall(target: InstallTarget,entry: Entry?,batch: UpdateBatch?,approve: () -> Unit,later: () -> Unit,discard: () -> Unit) {
     var deleting by rememberSaveable(target.id) { mutableStateOf(false) }
     val action = if (target.update) "更新" else "インストール"
     // Back and outside taps defer the decision. Only the explicit delete action discards the APK.
@@ -133,12 +150,24 @@ fun ReviewInstall(target: InstallTarget,entry: Entry?,approve: () -> Unit,later:
                     Text(if (deleting) "取得した APK を削除しますか？" else "ダウンロード・検証完了",
                         style = MaterialTheme.typography.titleSmall)
                 }
+                if (batch != null && !deleting && batch.remaining.isNotEmpty()) {
+                    Text("続けて更新するアプリ",fontWeight = FontWeight.Bold)
+                    batch.remaining.forEach { next ->
+                        Text("${next.name}  ·  v${next.version}",style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
                 Text(when {
                     deleting -> "もう一度取得するには再ダウンロードが必要です。"
+                    batch != null && batch.remaining.isNotEmpty() ->
+                        "上記のアプリを順に取得・検証して更新します。Android の確認が必要な場合があります。"
                     else -> "今すぐ${action}しますか？\nAndroid の確認画面が開く場合があります。"
                 },textAlign = TextAlign.Center,style = MaterialTheme.typography.bodyMedium)
                 Button(onClick = if (deleting) discard else approve,modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
-                    Text(if (deleting) "APK を削除" else "${action}する")
+                    Text(when {
+                        deleting -> "APK を削除"
+                        batch != null && batch.remaining.isNotEmpty() -> "${batch.remaining.size+1}件をまとめて更新"
+                        else -> "${action}する"
+                    })
                 }
                 if (deleting) TextButton(onClick = { deleting = false }) { Text("戻る") }
                 else Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween) {
@@ -156,14 +185,14 @@ fun Screenshots(urls: List<String>) {
     val scope = rememberCoroutineScope()
     var selected by rememberSaveable(urls) { mutableIntStateOf(-1) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Jelly(R.raw.j_gallery,size = 23,active = true)
-            Heading("スクリーンショット")
+            Box(Modifier.weight(1f)) { Heading("スクリーンショット") }
             Text("${urls.size} 枚",color = MaterialTheme.colorScheme.onSurfaceVariant,style = MaterialTheme.typography.labelLarge)
         }
         LazyRow(state = strip,horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             itemsIndexed(urls) { i,url ->
-                AsyncImage(url,"スクリーンショット ${i+1} / ${urls.size}",Modifier.height(290.dp).widthIn(min = 130.dp,max = 240.dp)
+                AsyncImage(url,"スクリーンショット ${i+1} / ${urls.size}",Modifier.height(264.dp).width(124.dp)
                     .clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
                     .clickable { selected = i },contentScale = ContentScale.Fit)
             }
