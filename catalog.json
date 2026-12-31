@@ -449,9 +449,26 @@
       "iconUrl": null,
       "screenshots": [],
       "allowPrerelease": true,
-      "latestStableTag": "v1.0.7",
+      "latestStableTag": "v1.0.8",
       "latestPrereleaseTag": null,
       "releases": [
+        {
+          "tag": "v1.0.8",
+          "versionName": "1.0.8",
+          "prerelease": false,
+          "publishedAt": "2026-12-31T00:54:06Z",
+          "notesMarkdown": "## 主な変更\n- 更新タブに「すべて更新」を追加しました。対象とバージョンをまとめて確認し、1件ずつ更新できます。ストア自身は最後に更新します。Android の確認が必要な場合は、画面に従ってください。\n- アプリ一覧に短い紹介文を追加し、詳細画面ではスクリーンショットの下に説明を配置しました。\n- 主な機能をカテゴリごとに開閉できるようにし、各アプリの免責事項や利用上の注意を詳しく掲載しました。\n- タブを切り替えたときにアイコンのアニメーションが途中で止まる問題を修正しました。\n\n## インストール\nAndroid 8.0 以降に対応しています。下の InahoStore-1.0.8.apk をインストールしてください。旧版からの更新はアンインストール不要です。\n\nSHA-256: 32db9184fd7dfa8c01bdcbb07eef11106bbc254b0d27971f6a19a4121ec99bbb",
+          "apks": [
+            {
+              "name": "InahoStore-1.0.8.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/inaho-store/releases/download/v1.0.8/InahoStore-1.0.8.apk",
+              "sizeBytes": 10421718,
+              "sha256": "32db9184fd7dfa8c01bdcbb07eef11106bbc254b0d27971f6a19a4121ec99bbb",
+              "assetId": 975071549
+            }
+          ]
+        },
         {
           "tag": "v1.0.7",
           "versionName": "1.0.7",
