@@ -449,9 +449,26 @@
       "iconUrl": null,
       "screenshots": [],
       "allowPrerelease": true,
-      "latestStableTag": "v1.0.10",
+      "latestStableTag": "v1.0.11",
       "latestPrereleaseTag": null,
       "releases": [
+        {
+          "tag": "v1.0.11",
+          "versionName": "1.0.11",
+          "prerelease": false,
+          "publishedAt": "2026-12-31T01:34:06Z",
+          "notesMarkdown": "新しく配信されたアプリを通知でお知らせします。通知をタップするとアプリの詳細を開けます。起動時、手動再読み込み時、約6時間ごとの定期チェックで確認します。設定の「新着アプリと更新を通知」で切り替えられます。初回取得時に既存アプリをまとめて通知することはありません。",
+          "apks": [
+            {
+              "name": "InahoStore-1.0.11.apk",
+              "abi": "universal",
+              "url": "https://github.com/inaho-tech/inaho-store/releases/download/v1.0.11/InahoStore-1.0.11.apk",
+              "sizeBytes": 10422002,
+              "sha256": "256443a4a447f34d687ff9a13f3d1a576416966dbfce91cdede723d34d779918",
+              "assetId": 975235824
+            }
+          ]
+        },
         {
           "tag": "v1.0.10",
           "versionName": "1.0.10",
@@ -517,23 +534,6 @@
               "sizeBytes": 10400214,
               "sha256": "df5530e0f60fbffda4d8e3e72862e4bdb22306cb34a89106be6bfee36d68daf3",
               "assetId": 971936158
-            }
-          ]
-        },
-        {
-          "tag": "v1.0.6",
-          "versionName": "1.0.6",
-          "prerelease": false,
-          "publishedAt": "2026-12-30T13:25:03Z",
-          "notesMarkdown": "## 修正と改善\n- Inaho Store の更新が完了した後も「今すぐ更新しますか？」と繰り返し表示される問題を修正しました。更新をキャンセルした場合は引き続き再試行できます。\n- 「設定」→「更新を通知する」をオンにすると、起動時と約 6 時間ごとの自動チェックで、更新できるアプリをまとめて通知します。\n- 通知を消した後も更新が残っている場合は、次の定期チェックで再通知します。\n\n## インストール\nAndroid 8.0 以降に対応しています。下の InahoStore-1.0.6.apk をインストールしてください。旧版からの更新はアンインストール不要です。\n\nSHA-256: 705d03584af975ec7e7c97fba716daf9f02518792c06d019162f3a6fa0443d8e",
-          "apks": [
-            {
-              "name": "InahoStore-1.0.6.apk",
-              "abi": "universal",
-              "url": "https://github.com/inaho-tech/inaho-store/releases/download/v1.0.6/InahoStore-1.0.6.apk",
-              "sizeBytes": 10399930,
-              "sha256": "705d03584af975ec7e7c97fba716daf9f02518792c06d019162f3a6fa0443d8e",
-              "assetId": 971842844
             }
           ]
         }
